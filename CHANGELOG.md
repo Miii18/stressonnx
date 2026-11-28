@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a73](https://github.com/TigreGotico/stressonnx/tree/0.0.3a73) (2026-11-28)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a72...0.0.3a73)
+
+**Merged pull requests:**
+
+- ci: add the informational docs standard check [\#175](https://github.com/TigreGotico/stressonnx/pull/175) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a72](https://github.com/TigreGotico/stressonnx/tree/0.0.3a72) (2026-11-27)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a71...0.0.3a72)
@@ -350,10 +358,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a26...0.0.3a27)
 
-**Merged pull requests:**
-
-- fix: language data of the simple model [\#60](https://github.com/TigreGotico/stressonnx/pull/60) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [0.0.3a26](https://github.com/TigreGotico/stressonnx/tree/0.0.3a26) (2026-11-06)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a25...0.0.3a26)
@@ -369,10 +373,6 @@
 ## [0.0.3a23](https://github.com/TigreGotico/stressonnx/tree/0.0.3a23) (2026-11-05)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a22...0.0.3a23)
-
-**Merged pull requests:**
-
-- test: score every Russian model on the committed scoreboard [\#61](https://github.com/TigreGotico/stressonnx/pull/61) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a22](https://github.com/TigreGotico/stressonnx/tree/0.0.3a22) (2026-11-05)
 
