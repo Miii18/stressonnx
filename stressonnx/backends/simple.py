@@ -220,6 +220,8 @@ class SimpleStressor:
         self._turkic = spec.get("casing") == "turkic"
         self._syllabic: str = spec.get("syllabic", "")
         self._self_stressed: str = spec.get("self_stressed", "")
+        # Vocabulary entries that a source contradicts: the rule marks these words.
+        self._vocab_drop: list = spec.get("vocabulary_drop", {}).get("words", [])
         fold = spec.get("fold", {})
         # a letter written in place of another one-for-one: looked up as that letter
         self._fold = str.maketrans({**fold, **{k.upper(): v.upper() for k, v in fold.items()}})
@@ -253,6 +255,8 @@ class SimpleStressor:
                     data = _download_files(self._hf_lang, _SIMPLE_FILES,
                                            self._cache_dir, model_id="simple")
                     self._vocab = self._usable(_load_vocab(data["vocab.gz"]))
+                    for word in self._vocab_drop:
+                        self._vocab.pop(word, None)
             except (ModelDownloadError, ModelLoadError):
                 raise
             except Exception as exc:
