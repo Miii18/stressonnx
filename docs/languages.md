@@ -239,7 +239,7 @@ reflects how many exception forms each vocabulary happens to contain.
 For Bashkir, 42 vocabulary entries have the stress before the last vowel
 on a lemma (`аҡса`, `диңгеҙ`) where the hand-typed IPA of English
 Wiktionary has the last vowel. `ba.json` lists them in `vocabulary_drop`
-with their sources, and the rule marks them. Six of them, such as `алма`,
+with their sources, and the rule marks them. Five of them, such as `алма`,
 are also a negated imperative with stress before `-ма`; the list takes
 the noun. Negated verbs (`ярамай`), question words (`ҡайҙа`, `нисек`) and
 adverbs in `-дәй`/`-ләй` keep their vocabulary stress, as Usmanova 2006
