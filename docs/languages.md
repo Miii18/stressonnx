@@ -236,11 +236,14 @@ which is why a rule plus an exception dictionary is a defensible design.
 `last` rule for unknown words. Measured rule-vs-vocabulary accuracy: ky
 0.993, tt 0.896, ba 0.852, az 0.816, uz 1.000. The spread
 reflects how many exception forms each vocabulary happens to contain.
-For Bashkir, 48 vocabulary entries have the stress before the last vowel
-on a native word (`алма`, `аҡса`) where the hand-typed IPA of English
-Wiktionary and Poppe 1964 have the last vowel. `ba.json` lists them in
-`vocabulary_drop`, and the rule marks them. Question words such as
-`ҡайҙа` keep their vocabulary stress.
+For Bashkir, 42 vocabulary entries have the stress before the last vowel
+on a lemma (`аҡса`, `диңгеҙ`) where the hand-typed IPA of English
+Wiktionary has the last vowel. `ba.json` lists them in `vocabulary_drop`
+with their sources, and the rule marks them. Six of them, such as `алма`,
+are also a negated imperative with stress before `-ма`; the list takes
+the noun. Negated verbs (`ярамай`), question words (`ҡайҙа`, `нисек`) and
+adverbs in `-дәй`/`-ләй` keep their vocabulary stress, as Usmanova 2006
+§8 describes.
 The closed unstressable-suffix lists (-ма/-ме negation, -шА, -ДАй,
 copulas, and others; Kirchner 1998 via Washington 2006) were measured
 against the vocabularies: blind surface-string retraction loses more than

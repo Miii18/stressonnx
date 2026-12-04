@@ -21,6 +21,8 @@ SIMPLE_CASES = [
     ("ba", "алма", "алма́"),      # Wiktionary [ɑɫˈmɑ]
     ("ba", "аҡса", "аҡса́"),      # Wiktionary [ɑqˈsɑ]
     ("ba", "ҡайҙа", "ҡа́йҙа"),    # a question word keeps its vocabulary stress (Usmanova 2006 §8)
+    ("ba", "ярамай", "яра́май"),  # negation -ма: stress before it (Usmanova 2006 §8)
+    ("ba", "бөтөнләй", "бөтө́нләй"),  # adverb in -ләй: the suffix has no stress (Usmanova 2006 §8)
     ("cv", "Шупашкар", "Шупашка́р"),
     ("sah", "Дьокуускай", "Дьокууска́й"),  # final stress, Böhtlingk 1851 p. XXVII
     ("myv", "Саранск", "Са́ранск"),
@@ -39,3 +41,20 @@ SIMPLE_CASES = [
 def test_stress_simple(lang, inp, expected):
     from stressonnx import stress
     assert stress(inp, lang) == expected
+
+
+def test_each_dropped_bashkir_word_is_in_the_downloaded_vocabulary():
+    import json
+    from pathlib import Path
+
+    import stressonnx
+    from stressonnx.backends.simple import SimpleStressor, _SIMPLE_FILES, _download_files, _load_vocab
+
+    words = json.loads((Path(stressonnx.__file__).parent / "languages" / "ba.json").read_text("utf-8"))[
+        "vocabulary_drop"]["words"]
+    stressor = SimpleStressor("ba")
+    raw = stressor._usable(_load_vocab(_download_files("bak", _SIMPLE_FILES, None, model_id="simple")["vocab.gz"]))
+    assert len(words) == len(set(words)) == 42
+    assert [w for w in words if w not in raw] == []
+    stressor._ensure_loaded()
+    assert [w for w in words if w in stressor._vocab] == []
