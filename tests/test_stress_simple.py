@@ -61,3 +61,9 @@ def test_each_dropped_bashkir_word_is_in_the_downloaded_vocabulary():
     assert [w for w in words if w not in raw] == []
     stressor._ensure_loaded()
     assert [w for w in words if w in stressor._vocab] == []
+
+
+def test_plus_mark_in_the_input_is_kept():
+    from stressonnx import stress
+    assert stress("мол+око", "ru", model="simple") == "мол+око"
+    assert stress("мол+око вода", "ru", model="simple") == "мол+око вода́"
