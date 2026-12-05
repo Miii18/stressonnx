@@ -9,11 +9,11 @@
 | Russian general-purpose | `model="ruaccent-silero"` (default), or `prefer="best"`: the `ruaccent` pipeline, then the `silero` mark on the words it leaves unmarked; the most accurate id on both gold sets |
 | Russian, function words left unmarked | `model="ruaccent"` |
 | Russian, comparing homograph models | `model="ruaccent-big-poetry"` (the RUAccent `big_poetry` homograph model, less accurate on prose) |
-| Russian in memory-constrained environment | `model="silero"` (about 50 MB download and 170 MB resident, vs about 470 MB download), or `prefer="fast"`. `prefer="smallest"` picks `simple`, the smallest download (10 MB), which holds about 510 MB once loaded |
+| Russian in memory-constrained environment | `model="silero"` (about 50 MB download and 170 MB resident, vs about 470 MB download), or `prefer="fast"`. `prefer="smallest"` picks the model with the smallest download: `simple` (10 MB), which holds about 510 MB once loaded |
 | Russian, less memory with homograph resolution | `model="ruaccent-silero-int8"`: about 145 MB download and 400 MB resident, a small loss on homographs |
 | Ukrainian / Belarusian | `model="silero"` (default) |
 | Turkic / Caucasian / minority languages | `model="simple"` (default) |
-| Don't care which model, just want a capability | `prefer="best"` / `"fast"` / `"smallest"` instead of a model id |
+| Don't care which model, just want a capability | `prefer="best"` / `"fast"` / `"smallest"` instead of a model id. `model=` together with `prefer=` raises `ValueError` |
 | Russian, the RusStress/StressRNN reading for comparison or parity with a system built on it | `model="stressrnn"` (never selected by default or by `prefer=`) |
 | Russian, a second opinion from a sentence-level seq2seq model | `model="kubataba"` (opt-in only; below both `ruaccent` and `silero` in accuracy and far slower) |
 | Ukrainian, the ukrainian-accentor-transformer reading for comparison or parity with a system built on it | `model="uk-accentor"` (never selected by default or by `prefer=`) |
@@ -1138,7 +1138,14 @@ mark at all.
 
 `prefer="best"` picks `ruaccent-silero` for `ru`. Among the models a
 language has, `prefer="fast"` tries `silero`, then `simple`, then `ruaccent`,
-and `prefer="smallest"` tries `simple`, then `silero`, then `ruaccent`. No strategy picks `kubataba` or `stressrnn` (Russian, 0.6 MB,
+and `prefer="smallest"` tries the models from the smallest download to the
+largest. The sizes are the bytes of the files that each model fetches, in
+`stressonnx/model_sizes.json`; `export/model_sizes.py` reads them from the Hub
+file metadata at the pinned revision. For every language the order is
+`simple`, then `silero`, then `ruaccent`. `prefer="best"` sorts by the
+`accuracy` values of the language file, which are the russtress rows of
+`benchmarks/results.json`. A call that passes `model=` and `prefer=` raises
+`ValueError`. No strategy picks `kubataba` or `stressrnn` (Russian, 0.6 MB,
 onnxruntime + numpy, Apache-2.0): each is reached only by its `model=` id. `uk-accentor` (Ukrainian, 45 MB, onnxruntime + numpy + tokenizers,
 MIT) is reached only by `model="uk-accentor"` in the same way.
 

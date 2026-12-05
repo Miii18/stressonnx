@@ -10,12 +10,14 @@ Beyond the marked-string API, :meth:`StressPipeline.analyze` returns
 untouched* input — no parsing marks back out of a mutated string.
 """
 import difflib
+import json
 from bisect import bisect_left
 import logging
 import threading
 import time
 import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
 
 from stressonnx.errors import ModelDownloadError, ModelLoadError
 from stressonnx.langs import resolve_lang
@@ -30,12 +32,17 @@ FALLBACK_PRIORITY = ("ruaccent-silero", "ruaccent", "silero", "simple")
 
 #: ``prefer=`` strategies.  ``"best"`` orders by each language's measured
 #: accuracy (the ``accuracy`` field of its data file) where numbers exist,
-#: falling back to the quality-first default; ``"fast"`` and ``"smallest"``
-#: order by latency and footprint.
+#: falling back to the quality-first default; ``"fast"`` orders by latency;
+#: ``"smallest"`` orders by the measured file sizes in ``model_sizes.json``.
 _PREFER_ORDERS = {
     "fast": ("silero", "simple", "ruaccent"),
-    "smallest": ("simple", "silero", "ruaccent"),
 }
+
+#: Bytes that each ``prefer="smallest"`` candidate fetches, per language
+#: (written by ``export/model_sizes.py``).
+MODEL_SIZES = json.loads(
+    (Path(__file__).parent / "model_sizes.json").read_text(encoding="utf-8")
+)["bytes"]
 
 
 #: Ceiling of the retry delay after repeated :class:`ModelLoadError`s, in
@@ -53,6 +60,11 @@ def _best_order(lang: str):
             reverse=True,
         ))
     return FALLBACK_PRIORITY
+
+
+def _smallest_order(lang: str):
+    sizes = MODEL_SIZES.get(lang, {})
+    return tuple(sorted(sizes, key=sizes.get))
 
 
 @dataclass(frozen=True)
@@ -204,15 +216,21 @@ class StressPipeline:
 
     def _resolve(self, lang: str, model: str | None, prefer: str | None):
         lang = resolve_lang(lang, ALL_LANGS)
-        if model is None and prefer is not None:
+        if model is not None and prefer is not None:
+            raise ValueError(
+                f"Pass model= or prefer=, not both (got model={model!r}, prefer={prefer!r})."
+            )
+        if prefer is not None:
             if prefer == "best":
                 order = _best_order(lang)
+            elif prefer == "smallest":
+                order = _smallest_order(lang)
             elif prefer in _PREFER_ORDERS:
                 order = _PREFER_ORDERS[prefer]
             else:
                 raise ValueError(
                     f"Unknown prefer={prefer!r}; expected one of "
-                    f"{sorted(_PREFER_ORDERS) + ['best']}."
+                    f"{sorted([*_PREFER_ORDERS, 'best', 'smallest'])}."
                 )
             model = next(
                 (m for m in order if lang in MODEL_REGISTRY[m].langs), None
@@ -312,6 +330,7 @@ class StressPipeline:
         """Stress a sequence of texts with one backend resolution."""
         if isinstance(texts, str):
             raise TypeError("texts must be a list of strings, not a str")
+        self._resolve(lang, model, prefer)
         return [
             self.stress(t, lang, model=model, notation=notation,
                         fallback=fallback, prefer=prefer)
