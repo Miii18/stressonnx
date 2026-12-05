@@ -600,11 +600,23 @@ vocabulary does not contain.
 | hy | 10486 | 0.982 | 64 | 1.000 |
 | udm | 537 | 0.998 | 335 | 0.997 |
 | cv | 40 | 0.950 | 7 | 0.857 |
-| ba | 1740 | 0.937 | 929 | 0.959 |
+| ba | 1762 | 0.963 | 989 | 0.962 |
 | tt | 34 | 0.941 | 7 | 0.857 |
 | tg | 439 | 0.936 | 343 | 0.933 |
 | kk | 1224 | 0.826 | 922 | 0.782 |
 | ka | 7 | 0.714 | 4 | 0.750 |
+| az-Latn | 5866 | 0.945 | 4151 | 0.936 |
+| ky | 583 | 0.978 | 312 | 0.974 |
+| mdf | 183 | 0.842 | 130 | 0.792 |
+| myv | 27 | 1.000 | 21 | 1.000 |
+| uz-Latn | 327 | 0.933 | 266 | 0.932 |
+| uz-Cyrl | 10 | 0.800 | 6 | 0.833 |
+| lv | 211 | 0.934 | 197 | 0.944 |
+
+Three rows are not an independent check. The Wiktionary IPA for `az`, `udm`
+and `tg` comes from a pronunciation module, which is a rule. The `ba` row is
+in-sample: the 42 words of `vocabulary_drop` in `ba.json` come from these
+same Wiktionary entries. Kabardian has no Wiktionary dump on kaikki.org.
 
 Notably, the Tajik izafet rule and the Armenian schwa rule hold up better on
 independent lemmas (0.93 / 0.98) than the vocabulary self-scores suggested.
