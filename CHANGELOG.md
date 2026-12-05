@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a74](https://github.com/TigreGotico/stressonnx/tree/0.0.3a74) (2026-12-05)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a73...0.0.3a74)
+
+**Merged pull requests:**
+
+- fix: drop the Bashkir vocabulary entries that the sources contradict [\#178](https://github.com/TigreGotico/stressonnx/pull/178) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a73](https://github.com/TigreGotico/stressonnx/tree/0.0.3a73) (2026-11-28)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a72...0.0.3a73)
