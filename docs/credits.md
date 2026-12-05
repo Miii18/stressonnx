@@ -1,5 +1,13 @@
 # Credits and licences
 
+<!-- agent-hint
+covers: the licence of each model, vocabulary and data set
+source: LICENSE, the upstream projects named on the page
+generated: no
+verify: python -m pytest -q tests/test_docs.py
+see: agents.md
+-->
+
 Apache-2.0. Model attributions: RUAccent (Den4ikAI, MIT),
 [silero-stress](https://github.com/snakers4/silero-stress) (Copyright (c)
 2020-present Silero Team, MIT). The `silero` model files are derived from

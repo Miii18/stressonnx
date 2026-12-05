@@ -1,20 +1,14 @@
 # stressonnx
 
-Multi-language **word-stress placement** ("accentuation") for text, built for
-TTS front-ends. Pure `onnxruntime + numpy` at runtime. No torch, ever.
+<!-- agent-hint
+covers: what stressonnx does, how to install it, and one example
+source: stressonnx/__init__.py
+generated: no
+verify: python -m pytest -q tests/test_docs.py
+see: docs/index.md
+-->
 
-```python
-from stressonnx import stress
-
-stress("старинный замок стоит на горе", "ru")   # 'стари́нный за́мок сто́ит на горе́'
-stress("дверной замок надёжен", "ru")           # 'дверно́й замо́к надё́жен'
-```
-
-Same spelling, different word: за́мок is a castle, замо́к is a lock.
-stressonnx reads the sentence, decides which one you meant, and marks the
-stressed vowel.
-
----
+stressonnx marks the stressed vowel of each word for 26 language tags (Russian, Ukrainian, Belarusian and 21 other languages), for text-to-speech front ends. It runs on `onnxruntime` and `numpy`, with no torch at runtime.
 
 ## Install
 
@@ -22,21 +16,18 @@ stressed vowel.
 uv pip install stressonnx
 ```
 
-Optional: `razdel` gives better Russian sentence splitting in the `ruaccent` pipeline. Without it, the pipeline reads the full input as one span.
+## Example
+
+```python
+from stressonnx import stress
+
+stress("старинный замок стоит на горе", "ru")   # 'стари́нный за́мок сто́ит на горе́'
+```
+
+The mark is U+0301 after the stressed vowel. The models download from the Hugging Face Hub on the first call for each language.
 
 ## Documentation
 
-See [`docs/index.md`](docs/index.md): supported languages and measured
-accuracy, usage, offline behaviour, models, architecture and how to add a
-language. The scoreboard is in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md).
+Read [docs/index.md](docs/index.md).
 
-## Related projects
-
-- [phoonnx](https://github.com/TigreGotico/phoonnx): ONNX TTS that calls stressonnx for Russian voices.
-- [bifonia](https://github.com/TigreGotico/bifonia): European Portuguese homographs by meaning.
-- [scriptconv](https://github.com/TigreGotico/scriptconv): script detection and phoneme-notation conversion.
-- [silabificador](https://github.com/TigreGotico/silabificador): Portuguese syllables and stress by rule.
-
-## License
-
-Apache-2.0. Model and data licences are in [`docs/credits.md`](docs/credits.md).
+Licence: Apache-2.0. The licences of the models and data are in the docs.

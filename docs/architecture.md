@@ -1,11 +1,19 @@
 # stressonnx: architecture and design
 
+<!-- agent-hint
+covers: the package layout, the data flow from stress() to a backend, the registry, errors and the cache layout
+source: stressonnx/pipeline.py, stressonnx/stressor.py, stressonnx/registry.py, stressonnx/backends/_base.py
+generated: no
+verify: python -m pytest -q tests/test_public_api.py tests/test_types.py
+see: language-files.md
+-->
+
 > Per-language linguistic background lives in [languages.md](languages.md).
 
 ## Overview
 
 stressonnx is a pure-onnxruntime word-stress / accentuation library for
-Russian, Ukrainian, Belarusian, and 23 other Slavic, Baltic, Turkic, Uralic,
+Russian, Ukrainian, Belarusian, and 23 other language tags: Slavic, Baltic, Turkic, Uralic,
 Caucasian, and Mongolic languages, addressed by canonical BCP-47 tags
 (`ru`, `uk`, `be`, `az-Latn`, and so on).
 
@@ -40,6 +48,7 @@ monolithic file:
 | `stressonnx/backends/stressrnn.py` | `StressRnnStressor`, the `stressrnn` family (`ru`, selectable only). |
 | `stressonnx/backends/kubataba.py` | `KubatabaStressor`, the `kubataba` family (`ru`, opt-in). |
 | `stressonnx/backends/uk_accentor.py` | `UkAccentorStressor`, the `uk_accentor` family (`uk`, selectable only). |
+| `stressonnx/backends/_base.py` | `LazyModel` (load on the first call, with a lock; an error becomes `ModelLoadError`) and `MarkingModel` (`mark_offsets()`, `render()` and `__call__` from one `_composed_mark_offsets()`). |
 | `stressonnx/backends/__init__.py` | Re-exports the six backend classes. |
 | `stressonnx/__init__.py` | Assembles the public API: `stress()`, `stress_batch()`, `analyze()`, `warm_up()`, `to_plus_notation()`, and re-exports from every module above. |
 
@@ -84,9 +93,15 @@ Four layers:
    backend for the offsets of the marks and of each е→ё in the input, and
    `render()` for the marked string. The result is a `StressResult` of
    `StressedWord` spans with offsets into the untouched input.
-4. **`make_stressor(model, lang, cache_dir=None)`** is the factory. It
+3. **`make_stressor(model, lang, cache_dir=None)`** is the factory. It
    consults `MODEL_REGISTRY`, validates the `(model, lang)` pair, and returns
    the appropriate backend.
+4. **The backend** (`stressonnx/backends/`). Each backend class subclasses
+   `MarkingModel` from `backends/_base.py`. `LazyModel` loads the files on
+   the first call, under a lock, and changes an error on files in the cache
+   into `ModelLoadError`. `MarkingModel` gives `mark_offsets()`, `render()`
+   and `__call__`: the subclass defines only `_load()` and
+   `_composed_mark_offsets()` on NFC text.
 
 ---
 
@@ -413,8 +428,9 @@ Pipeline per word:
 2. Look up the clean lowercase token in the `vocab` dict for a stressed
    vowel ordinal, resolved to an input offset via `SCRIPT_VOWELS[script]`.
 3. OOV fallback: if the word has exactly one vowel, always stress it.
-   Otherwise apply the per-language positional rule (`"last"`, `"first"`,
-   `"none"`, or `"kat"`).
+   Otherwise apply the rule that the `rule` key of the language file names
+   (a key of `OOV_RULES`, for example `"last"`, `"first"`, `"none"` or
+   `"antepenult"`).
 4. `mark_offsets()` collects the offsets. `render()` turns them into
    the marked string.
 
@@ -425,10 +441,10 @@ family serves every language, including `ru`/`uk`/`be`, without any
 `*_simple` pseudo-language. It downloads the same vocab HF subdir as the
 language's other models.
 
-Files under `<lang>/` in the HF repo: `vocab.gz`, `meta.json`. `vocab.gz`
-lines are `word<space>vowel_ordinal` (see `docs/models.md` and
-`export/ADDING_A_LANGUAGE.md`). `meta.json` carries
-`"vocab_format": "vowel_ordinal_v2"`.
+The runtime downloads one file from the `<lang>/` folder of the model
+repository: `vocab.gz`. Its lines are `word<space>vowel_ordinal` (see
+[Add a language](adding-a-language.md)). A language with `"simple": null` in
+its `hf` object has no vocabulary file and uses only its rule.
 
 ### `KubatabaStressor`: kubataba family (`stressonnx/backends/kubataba.py`)
 
@@ -532,16 +548,17 @@ constructs a model path itself.
 
 ## Adding a new model family
 
-1. Implement a class with `__call__(self, text: str) -> str` (output:
-   combining-acute) in its own module under `stressonnx/backends/`.
+1. Subclass `MarkingModel` (`stressonnx/backends/_base.py`) in a module
+   under `stressonnx/backends/`: set `_model_id`, define `_load()` and
+   `_composed_mark_offsets()`.
 2. Add a `ModelEntry` to `MODEL_REGISTRY` in `stressonnx/registry.py` with
    `family="your_family"`.
 3. Add a branch in `make_stressor()` (`stressonnx/stressor.py`) dispatching
    on `entry.family`.
 4. Export ONNX artefacts and upload to
-   `TigreGotico/stressonnx-models` (see `export/ADDING_A_LANGUAGE.md`).
+   `TigreGotico/stressonnx-models` (see [Add a language](adding-a-language.md)).
 5. Add tests in `tests/`.
 
 ---
 
-[← Model reference](models.md) · [Home](index.md) · [Add a language →](adding-a-language.md)
+[← Model reference](models.md) · [Home](index.md) · [Language files →](language-files.md)

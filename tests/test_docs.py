@@ -1,5 +1,6 @@
 """The docs match the code: figure data, measured numbers and the printed values of examples."""
 import ast
+import json
 import os
 import re
 import subprocess
@@ -58,6 +59,20 @@ SCORES = {
         ("ru", "russtress", "kubataba", "acc"), ("ru", "russtress", "kubataba", "homo"),
         ("ru", "russtress", "silero", "acc"), ("ru", "russtress", "ruaccent", "acc")],
     ("supported-languages.md", "On the Wiktionary sentences it scores"): [("ru", "wiktionary", "kubataba", "acc")],
+    ("models.md", "| ru | ruaccent |"): [("ru", "russtress", "ruaccent", "acc"), ("ru", "russtress", "ruaccent", "homo")],
+    ("models.md", "| ru | ruaccent-int8 |"): [("ru", "russtress", "ruaccent-int8", "acc"), ("ru", "russtress", "ruaccent-int8", "homo")],
+    ("models.md", "| ru | ruaccent-big-poetry |"): [("ru", "russtress", "ruaccent-big-poetry", "acc"), ("ru", "russtress", "ruaccent-big-poetry", "homo")],
+    ("models.md", "| ru | ruaccent-silero |"): [("ru", "russtress", "ruaccent-silero", "acc"), ("ru", "russtress", "ruaccent-silero", "homo")],
+    ("models.md", "| ru | ruaccent-silero-int8 |"): [("ru", "russtress", "ruaccent-silero-int8", "acc"), ("ru", "russtress", "ruaccent-silero-int8", "homo")],
+    ("models.md", "| ru | silero |"): [("ru", "russtress", "silero", "acc"), ("ru", "russtress", "silero", "homo")],
+    ("models.md", "| ru | stressrnn |"): [("ru", "russtress", "stressrnn", "acc"), ("ru", "russtress", "stressrnn", "homo")],
+    ("models.md", "| ru | kubataba |"): [("ru", "russtress", "kubataba", "acc"), ("ru", "russtress", "kubataba", "homo")],
+    ("models.md", "| ru | simple |"): [("ru", "russtress", "simple", "acc"), ("ru", "russtress", "simple", "homo")],
+    ("models.md", "| uk | silero |"): [("uk", "russtress", "silero", "acc")],
+    ("models.md", "| uk | uk-accentor |"): [("uk", "russtress", "uk-accentor", "acc")],
+    ("models.md", "| uk | simple |"): [("uk", "russtress", "simple", "acc")],
+    ("models.md", "| be | silero |"): [("be", "russtress", "silero", "acc")],
+    ("models.md", "| be | simple |"): [("be", "russtress", "simple", "acc")],
 }
 
 
@@ -128,3 +143,34 @@ def test_example_prints_its_comment(page, blocks):
                 line = f"_check({expr}, {want!r}, {expr!r})"
             lines.append(line)
         exec(compile("\n".join(lines), page, "exec"), namespace)  # noqa: S102 - runs the docs examples
+
+
+SIZES = json.loads((ROOT / "stressonnx" / "model_sizes.json").read_text(encoding="utf-8"))["bytes"]
+SIZE_COLUMNS = ("simple", "silero", "ruaccent")
+
+
+def _size(b):
+    """A byte count as the docs print it."""
+    if not b:
+        return "no file"
+    return f"{b / 1e6:.1f} MB" if b >= 1e6 else f"{b / 1e3:.1f} kB"
+
+
+def test_size_table_is_model_sizes_json():
+    want = [f"| {lang} | " + " | ".join(_size(m[c]) if c in m else "" for c in SIZE_COLUMNS) + " |"
+            for lang, m in SIZES.items()]
+    lines = (ROOT / "docs" / "model-sizes.md").read_text(encoding="utf-8").splitlines()
+    start = lines.index("| Language | `simple` | `silero` | `ruaccent` |") + 2
+    assert [x.replace("  ", " ") for x in lines[start:start + len(want)]] == [x.replace("  ", " ") for x in want]
+
+
+def test_every_download_size_in_the_docs_is_in_model_sizes_json():
+    known = {_size(b) for m in SIZES.values() for b in m.values()}
+    for page in DOCS:
+        for line in page.read_text(encoding="utf-8").splitlines():
+            row_is_sizes = line.startswith("|") and "download" in line.split("|")[1].lower()
+            # one clause at a time, so a memory size next to a download size is not read as one
+            for clause in [line] if row_is_sizes else re.split(r"[;,(|]", line):
+                if "download" in clause.lower():
+                    for size in re.findall(r"\d+(?:\.\d+)? [kMG]B", clause):
+                        assert size in known, f"{page.name}: {size} is not in model_sizes.json: {clause[:80]}"
