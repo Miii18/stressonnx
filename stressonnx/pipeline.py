@@ -126,7 +126,7 @@ class StressResult:
 
 
 def _input_mark_offsets(text: str) -> list[int]:
-    """Offsets of the vowels that carry a U+0301 stress mark in *text*."""
+    """Offsets of the vowels that *text* marks with U+0301 or with a ``+`` before them."""
     offsets = []
     base = -1
     for i, ch in enumerate(text):
@@ -134,9 +134,11 @@ def _input_mark_offsets(text: str) -> list[int]:
             if base >= 0 and is_stress_base(text[base]):
                 offsets.append(base)
         elif not unicodedata.combining(ch):
-            base = i
-            if unicodedata.normalize("NFD", ch)[1:] == STRESS_TOKEN and is_stress_base(ch):
+            if is_stress_base(ch) and (
+                unicodedata.normalize("NFD", ch)[1:] == STRESS_TOKEN or (base >= 0 and text[base] == "+")
+            ):
                 offsets.append(i)
+            base = i
     return offsets
 
 

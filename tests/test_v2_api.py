@@ -142,6 +142,12 @@ def test_analyze_reports_a_mark_from_the_input():
     assert words[1].stressed_indices == (3,)
 
 
+def test_analyze_reports_a_plus_mark_from_the_input():
+    words = analyze("мол+око вода", "ru", model="simple").words
+    assert words[0].stressed_indices == (4,)
+    assert words[1].stressed_indices == (3,)
+
+
 def test_analyze_time_is_linear_in_the_text_length():
     import time
     text = ("молоко вода " * 9000)[:100_000]
