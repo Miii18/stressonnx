@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a76](https://github.com/TigreGotico/stressonnx/tree/0.0.3a76) (2026-12-05)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a75...0.0.3a76)
+
+**Merged pull requests:**
+
+- fix: drop 26 Bashkir case, plural and possessive forms with stress before the suffix [\#182](https://github.com/TigreGotico/stressonnx/pull/182) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a75](https://github.com/TigreGotico/stressonnx/tree/0.0.3a75) (2026-12-05)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a74...0.0.3a75)
