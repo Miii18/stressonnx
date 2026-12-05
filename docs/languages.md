@@ -241,7 +241,10 @@ on a lemma (`аҡса`, `диңгеҙ`) where the hand-typed IPA of English
 Wiktionary has the last vowel. `ba.json` lists them in `vocabulary_drop`
 with their sources, and the rule marks them. Five of them, such as `алма`,
 are also a negated imperative with stress before `-ма`; the list takes
-the noun. Negated verbs (`ярамай`), question words (`ҡайҙа`, `нисек`) and
+the noun. 26 more entries are case, plural and possessive forms of those
+lemmas (`атайым`, `шишмәләр`) with the stress before the last vowel, where
+Usmanova 2006 §8 and Poppe 1964 §1.52 put the stress on the suffix; the
+list holds them too. Negated verbs (`ярамай`), question words (`ҡайҙа`, `нисек`) and
 adverbs in `-дәй`/`-ләй` keep their vocabulary stress, as Usmanova 2006
 §8 describes.
 The closed unstressable-suffix lists (-ма/-ме negation, -шА, -ДАй,

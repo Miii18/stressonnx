@@ -21,6 +21,9 @@ SIMPLE_CASES = [
     ("ba", "алма", "алма́"),      # Wiktionary [ɑɫˈmɑ]
     ("ba", "аҡса", "аҡса́"),      # Wiktionary [ɑqˈsɑ]
     ("ba", "ҡайҙа", "ҡа́йҙа"),    # a question word keeps its vocabulary stress (Usmanova 2006 §8)
+    ("ba", "атайым", "атайы́м"),   # possessive: the suffix has the stress (Usmanova 2006 §8)
+    ("ba", "шишмәләр", "шишмәлә́р"),  # plural
+    ("ba", "әҙерме", "әҙе́рме"),   # question particle -ме: no stress, the entry stays
     ("ba", "ярамай", "яра́май"),  # negation -ма: stress before it (Usmanova 2006 §8)
     ("ba", "бөтөнләй", "бөтө́нләй"),  # adverb in -ләй: the suffix has no stress (Usmanova 2006 §8)
     ("cv", "Шупашкар", "Шупашка́р"),
@@ -54,7 +57,7 @@ def test_each_dropped_bashkir_word_is_in_the_downloaded_vocabulary():
         "vocabulary_drop"]["words"]
     stressor = SimpleStressor("ba")
     raw = stressor._usable(_load_vocab(_download_files("bak", _SIMPLE_FILES, None, model_id="simple")["vocab.gz"]))
-    assert len(words) == len(set(words)) == 42
+    assert len(words) == len(set(words)) == 68
     assert [w for w in words if w not in raw] == []
     stressor._ensure_loaded()
     assert [w for w in words if w in stressor._vocab] == []
