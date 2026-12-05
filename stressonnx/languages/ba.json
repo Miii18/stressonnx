@@ -13,7 +13,7 @@
   "vowels": "аеиоуыэюяёүәө",
   "rule_accuracy": 0.852,
   "vocabulary_drop": {
-    "source": "English Wiktionary, Bashkir entries with hand-typed IPA (kaikki.org dump): the IPA of the lemma has the stress on the last vowel and the vocabulary entry has it on another vowel. Poppe 1964 §1.52 gives final stress for native words; for the loans in the list (йома, муса, сания, тамам, хәтер, ғайса, әҙер, баҡса, хоҙай, шишмә, ҡағыҙ) Wiktionary is the only source. алма, бүлмә, төймә, ярма and ҡойма are homographs of a negated imperative with stress before -ма; the list takes the noun. Not in the list, because Usmanova 2006 §8 backs the vocabulary: negated verbs (ярамай, ҡарама), question words (нисек), adverbs in -дәй/-ләй (әйткәндәй, бөтөнләй); түгел has both stresses in Wiktionary",
+    "source": "English Wiktionary, Bashkir entries with hand-typed IPA (kaikki.org dump): the IPA of the lemma has the stress on the last vowel and the vocabulary entry has it on another vowel. Poppe 1964 §1.52 gives final stress for native words; for the loans in the list (йома, муса, сания, тамам, хәтер, ғайса, әҙер, баҡса, хоҙай, шишмә, ҡағыҙ) Wiktionary is the only source. алма, бүлмә, төймә, ярма and ҡойма are homographs of a negated imperative with stress before -ма; the list takes the noun. Not in the list, because Usmanova 2006 §8 backs the vocabulary: negated verbs (ярамай, ҡарама), question words (нисек), adverbs in -дәй/-ләй (әйткәндәй, бөтөнләй); түгел has both stresses in Wiktionary. The last 26 words are case, plural and possessive forms of those lemmas: Usmanova 2006 §8 («При присоединении к словам окончаний ударение переходит на последний слог») and her noun declension («Во всех падежах ударение падает на окончание существительного») give them final stress, as Poppe 1964 §1.52 does",
     "words": [
       "алма",
       "атай",
@@ -56,7 +56,33 @@
       "үгеҙ",
       "һағыҙ",
       "әсәй",
-      "әҙер"
+      "әҙер",
+      "атайыбыҙ",
+      "атайым",
+      "атайыма",
+      "атайымдар",
+      "атайымдың",
+      "атайың",
+      "атайыңа",
+      "атайыңдың",
+      "атайҙан",
+      "атайҙарыбыҙҙың",
+      "атайҙарығыҙҙы",
+      "әсәйегеҙ",
+      "әсәйегеҙҙең",
+      "әсәйем",
+      "әсәйемде",
+      "әсәйемдең",
+      "әсәйемә",
+      "әсәйең",
+      "әсәйҙәр",
+      "әсәйҙәренә",
+      "усаҡтан",
+      "усаҡтағы",
+      "усаҡҡа",
+      "йәшелсәгеҙ",
+      "хәтеремә",
+      "шишмәләр"
     ]
   }
 }
