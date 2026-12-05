@@ -52,7 +52,7 @@ Measured on `кот`, `на`, `не`, `дом`, `в` (ru) and `кіт`, `на`, 
 
 - Russian: function words have no stress of their own. A one-syllable preposition or the particle не can take the stress of the word after it: на́ берег, не́ был (Русская грамматика 1980, §137 and §1267).
 - Ukrainian: proclitics and enclitics have no stress (Білодід (ред.) 1969, *Сучасна українська літературна мова. Фонетика*, «Наголос», p. 359).
-- Belarusian: clitics have no stress (Чахоўскі & Чахоўская, *Сучасная беларуская мова. Фанетыка*, §31, p. 53).
+- Belarusian: clitics have no stress (Чахоўскі & Чахоўская, *Сучасная беларуская мова. Фанетыка*, §31, pp. 52–53).
 
 No source was found for a stress shift onto a preposition or не in Ukrainian or Belarusian.
 
