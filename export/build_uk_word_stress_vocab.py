@@ -47,10 +47,10 @@ from importlib import metadata, resources
 import marisa_trie
 
 from stressonnx._common import SCRIPT_VOWELS
-from stressonnx.backends.silero import _SileroStressor
+from stressonnx.backends.silero import SileroStressor
 from stressonnx.backends.simple import _load_vocab
 from stressonnx.download import _download_files
-from stressonnx.registry import _MAIN_FILES, _SIMPLE_FILES, hf_dir
+from stressonnx.registry import _SILERO_FILES, _SIMPLE_FILES, hf_dir
 
 UPSTREAM = "ukrainian-word-stress"
 UPSTREAM_VERSION = "2.1.0"
@@ -85,12 +85,12 @@ def stress_options(value: bytes) -> set:
     return {tuple(rec.partition(POS_SEP)[0]) for rec in value.split(REC_SEP) if rec}
 
 
-def key_index(stressor: _SileroStressor, form: str, index: int) -> int:
+def key_index(stressor: SileroStressor, form: str, index: int) -> int:
     """The index in the runtime key of the character at *index* of *form*."""
     return stressor._key_offsets(form).index(index)
 
 
-def collect(trie: marisa_trie.BytesTrie, stressor: _SileroStressor):
+def collect(trie: marisa_trie.BytesTrie, stressor: SileroStressor):
     """Map each runtime key to its single stressed-vowel index, plus counts.
 
     A key enters the result only when every trie form that maps onto it has
@@ -158,7 +158,7 @@ def wiktionary_disagrees(entries: dict, vocab: dict) -> set:
     return disagree
 
 
-def silero_marks(stressor: _SileroStressor, words: list) -> list:
+def silero_marks(stressor: SileroStressor, words: list) -> list:
     """Character index silero marks in each word, or None when it marks none."""
     out = []
     for b in range(0, len(words), BATCH):
@@ -189,10 +189,10 @@ def main():
                     help="stressonnx model cache holding the current ukr bundle")
     args = ap.parse_args()
 
-    data = _download_files("ukr", _MAIN_FILES, args.cache_dir, model_id="silero")
+    data = _download_files("ukr", _SILERO_FILES, args.cache_dir, model_id="silero")
     with open(data["meta.json"], encoding="utf-8") as fh:
         meta = json.load(fh)
-    stressor = _SileroStressor("uk", cache_dir=args.cache_dir)
+    stressor = SileroStressor("uk", cache_dir=args.cache_dir)
     stressor._ensure_loaded()
     if stressor._exceptions and "exceptions_source" not in meta:
         raise SystemExit("the ukr bundle has exceptions from another source; "

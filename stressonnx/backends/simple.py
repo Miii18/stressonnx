@@ -43,14 +43,12 @@ def _load_vocab(path: str) -> dict:
     return vocab
 
 
-# ---------------------------------------------------------------------------
 # OOV positional rules
 #
 # Each rule maps (lowercased word, char indices of its language vowels) →
 # the position in that vowel list to stress, or None for "leave unmarked".
 # Rules see only words with two or more vowels.  Sources are in the rule
 # docstrings; measured accuracy is ``rule_accuracy`` in each language file.
-# ---------------------------------------------------------------------------
 
 OovRule = Callable[[str, list], Optional[int]]
 
@@ -274,9 +272,6 @@ class SimpleStressor(MarkingModel):
                       self.lang, dropped)
         return usable
 
-    # ------------------------------------------------------------------
-    # Span-native core
-    # ------------------------------------------------------------------
 
     def _is_consonant(self, ch: str) -> bool:
         return ch in self._alpha and ch not in self._vowels and ch not in self._syllabic

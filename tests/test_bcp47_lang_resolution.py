@@ -115,8 +115,8 @@ def test_lang_to_script_unsupported_raises():
 # ---------------------------------------------------------------------------
 
 def test_silero_backend_accepts_regional_tag():
-    from stressonnx.backends.silero import _SileroStressor
-    b = _SileroStressor(lang="uk-UA")
+    from stressonnx.backends.silero import SileroStressor
+    b = SileroStressor(lang="uk-UA")
     assert b.lang == "uk"
 
 

@@ -61,9 +61,9 @@ def test_ru_default_is_ruaccent_silero():
 
 def test_ukr_bel_unaffected():
     """uk and be still use the main_accentor (silero) pipeline."""
-    from stressonnx import MAIN_LANGS
-    assert "uk" in MAIN_LANGS
-    assert "be" in MAIN_LANGS
+    from stressonnx import SILERO_LANGS
+    assert "uk" in SILERO_LANGS
+    assert "be" in SILERO_LANGS
 
 
 def test_to_plus_notation_roundtrip():

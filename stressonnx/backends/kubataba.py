@@ -84,9 +84,6 @@ class KubatabaStressor(MarkingModel):
         self._eos = self._vocab["</s>"]
         self._unk = self._vocab["<unk>"]
 
-    # ------------------------------------------------------------------
-    # Model
-    # ------------------------------------------------------------------
 
     def _generate(self, text: str) -> str:
         """The model's own output for one window: text with ``'`` marks."""
@@ -104,9 +101,6 @@ class KubatabaStressor(MarkingModel):
             tgt = np.concatenate([tgt, [[tok]]], axis=1)
         return "".join(self._idx2char.get(t, "") for t in out)
 
-    # ------------------------------------------------------------------
-    # Alignment
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _aligned_marks(window: str, generated: str):
@@ -142,7 +136,6 @@ class KubatabaStressor(MarkingModel):
             offsets.append(i)
         return offsets
 
-    # ------------------------------------------------------------------
     # Public contract
     def _composed_mark_offsets(self, text: str) -> tuple[list, list]:
         """Offsets into NFC *text* of the vowels to mark.

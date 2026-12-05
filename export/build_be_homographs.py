@@ -54,7 +54,7 @@ from gold.belarusian_homographs import BASE as ALEX73_BASE  # noqa: E402
 from scoring import STRESS, clean_word, marked_sentence_row, strip_stress  # noqa: E402
 from stressonnx.backends._homograph_rules import MINED, RULES, HomographRules  # noqa: E402
 from stressonnx.download import _download_files  # noqa: E402
-from stressonnx.registry import _MAIN_FILES  # noqa: E402
+from stressonnx.registry import _SILERO_FILES  # noqa: E402
 
 VOWELS = frozenset("аеёіоуыэюя")
 
@@ -351,7 +351,7 @@ def main():
     with open(os.path.join(args.out, "LICENSE.grammardb"), "w", encoding="utf-8") as fh:
         fh.write(NOTICE + fetch_license())
 
-    data = _download_files("bel", _MAIN_FILES, args.cache_dir, model_id="silero")
+    data = _download_files("bel", _SILERO_FILES, args.cache_dir, model_id="silero")
     with open(data["meta.json"], encoding="utf-8") as fh:
         meta = json.load(fh)
     meta["n_homographs"] = len(kept)

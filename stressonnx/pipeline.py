@@ -1,15 +1,4 @@
-"""StressPipeline: an explicit, self-contained stressing engine.
-
-The module-level convenience API (:func:`stressonnx.stress`,
-:func:`stressonnx.warm_up`) delegates to one shared default pipeline; servers
-that want scoped caches, their own failure policy, or disposal semantics
-construct their own ``StressPipeline``.
-
-Beyond the marked-string API, :meth:`StressPipeline.analyze` returns
-**structured results**: per-word spans with offsets into the *original,
-untouched* input — no parsing marks back out of a mutated string.
-"""
-import difflib
+"""StressPipeline: model choice, fallback and the backend cache behind :func:`stressonnx.stress`."""
 import json
 from bisect import bisect_left
 import logging
@@ -21,7 +10,7 @@ from pathlib import Path
 
 from stressonnx.errors import ModelDownloadError, ModelLoadError
 from stressonnx.langs import resolve_lang
-from stressonnx.notation import STRESS_TOKEN, _apply_notation, in_form_of, is_stress_base, render_marks
+from stressonnx.notation import STRESS_TOKEN, _apply_notation, is_stress_base
 from stressonnx.registry import ALL_LANGS, DEFAULT_MODEL, LANGUAGES, MODEL_REGISTRY
 from stressonnx.stressor import make_stressor
 
@@ -79,40 +68,22 @@ class _Failure:
 
 @dataclass(frozen=True)
 class StressedWord:
-    """One word of the input, with its stress located by offsets.
+    """One whitespace-delimited word of the input; ``text == original[start:end]``.
 
-    ``start``/``end`` slice the **original input** (``text ==
-    original[start:end]``).  ``stressed_indices`` holds the offset *within
-    the word* of every stressed vowel or syllabic consonant (Macedonian р),
-    in order; a hyphenated compound such
-    as ``се́веро-за́падный`` carries one mark per part.  ``stressed_index``
-    is the first of them, or ``None`` when the word carries no mark; a value
-    that contradicts ``stressed_indices`` raises :class:`ValueError`.  A word
-    unpickled from a version without ``stressed_indices`` gets its single
-    ``stressed_index`` there.
-    ``yo_restored`` is True when the backend rewrote е→ё inside this word.
+    ``stressed_indices`` are the offsets, within the word, of each stressed
+    vowel or syllabic consonant; a hyphenated compound has one per part.
+    ``yo_restored`` is True when the backend rewrote е→ё inside the word.
     """
 
     text: str
     start: int
     end: int
-    stressed_index: int | None
-    yo_restored: bool = False
     stressed_indices: tuple[int, ...] = ()
+    yo_restored: bool = False
 
-    def __post_init__(self) -> None:
-        if not self.stressed_indices:
-            if self.stressed_index is not None:
-                object.__setattr__(self, "stressed_indices", (self.stressed_index,))
-        elif self.stressed_index != self.stressed_indices[0]:
-            raise ValueError(
-                f"stressed_index {self.stressed_index!r} must be the first of "
-                f"stressed_indices {self.stressed_indices!r}"
-            )
-
-    def __setstate__(self, state: dict) -> None:
-        self.__dict__.update(state)
-        self.__post_init__()
+    @property
+    def stressed_index(self) -> int | None:
+        return self.stressed_indices[0] if self.stressed_indices else None
 
     @property
     def stressed_char(self) -> str | None:
@@ -154,53 +125,6 @@ def _input_mark_offsets(text: str) -> list[int]:
     return offsets
 
 
-def _align_marks(original: str, marked: str):
-    """Map each U+0301 in *marked* to a character offset in *original*.
-
-    Backends only insert marks and substitute е↔ё — except ruaccent, which
-    also drops the marks already in the input.  A sequence alignment on
-    yo-neutralized copies absorbs all of that; marks whose
-    base character cannot be aligned are dropped rather than guessed.
-    A U+0301 after a consonant is part of that letter (``ќ``, ``ś`` in
-    NFD) and aligns as an ordinary character.
-    Returns ``(mark_offsets, yo_offsets)`` into *original*.
-    """
-    stripped = []          # marked, minus stress marks
-    mark_positions = []    # indices into `stripped` of each mark's base char
-    base, base_pos = "", -1
-    for ch in marked:
-        if ch == STRESS_TOKEN and is_stress_base(base):
-            mark_positions.append(base_pos)
-        else:
-            if not unicodedata.combining(ch):
-                base, base_pos = ch, len(stripped)
-            stripped.append(ch)
-    stripped = "".join(stripped)
-
-    def neutral(s: str) -> str:
-        return s.replace("ё", "е").replace("Ё", "Е")
-
-    to_original = {}
-    matcher = difflib.SequenceMatcher(None, neutral(stripped), neutral(original), autojunk=False)
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == "equal":
-            for k in range(i2 - i1):
-                to_original[i1 + k] = j1 + k
-
-    def is_yo(s: str, i: int) -> bool:
-        return s[i] in "ёЁ" or (s[i] in "еЕ" and s[i + 1:i + 2] == "\u0308")
-
-    marks = sorted({to_original[p] for p in mark_positions if p in to_original})
-    yo = sorted(
-        to_original[i]
-        for i in range(len(stripped))
-        if i in to_original
-        and is_yo(stripped, i)
-        and not is_yo(original, to_original[i])
-    )
-    return marks, yo
-
-
 class StressPipeline:
     """A stressing engine with its own backend cache and failure policy."""
 
@@ -210,9 +134,6 @@ class StressPipeline:
         self._cooldown = failure_cooldown_s
         self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------
-    # Selection
-    # ------------------------------------------------------------------
 
     def _resolve(self, lang: str, model: str | None, prefer: str | None):
         lang = resolve_lang(lang, ALL_LANGS)
@@ -250,9 +171,6 @@ class StressPipeline:
                 self._singletons[key] = make_stressor(model=model, lang=lang)
             return key, self._singletons[key]
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
 
     def _execute(self, text: str, lang: str, model: str | None,
                  fallback: bool, prefer: str | None, runner):
@@ -343,12 +261,8 @@ class StressPipeline:
         caller passed it.
         """
         def runner(backend, t):
-            if hasattr(backend, "mark_offsets"):
-                marks, yo = backend.mark_offsets(t)
-                return marks, yo, in_form_of(t, render_marks(t, marks, yo))
-            marked = backend(t)
-            marks, yo = _align_marks(t, marked)
-            return marks, yo, marked
+            marks, yo = backend.mark_offsets(t)
+            return marks, yo, backend.render(t, marks, yo)
 
         mark_offsets, yo_offsets, marked = self._execute(
             text, lang, model, fallback, prefer, runner
@@ -366,10 +280,8 @@ class StressPipeline:
             lo, hi = bisect_left(marks, start), bisect_left(marks, end)
             stressed = tuple(o - start for o in marks[lo:hi])
             words.append(StressedWord(
-                text=token, start=start, end=end,
-                stressed_index=stressed[0] if stressed else None,
+                text=token, start=start, end=end, stressed_indices=stressed,
                 yo_restored=bisect_left(yo, start) < bisect_left(yo, end),
-                stressed_indices=stressed,
             ))
         return StressResult(original=text, marked=marked, words=tuple(words))
 

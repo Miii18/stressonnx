@@ -36,11 +36,11 @@ from stressonnx.langs import resolve_lang
 from stressonnx.notation import has_stress_mark
 from stressonnx.registry import (
     HF_REPO_REVISION,
-    MAIN_LANGS,
+    SILERO_LANGS,
     _DICTIONARY_FILE,
     _HOMOGRAPH_FILE,
     _HOMOSOLVER_FILES,
-    _MAIN_FILES,
+    _SILERO_FILES,
     _SKIP_FILES,
     hf_dir,
 )
@@ -111,7 +111,7 @@ def _warn_no_homosolver(subdir: str, cache_dir: str | None) -> None:
     )
 
 
-class _SileroStressor(MarkingModel):
+class SileroStressor(MarkingModel):
     """Internal: lazy-load neural (silero) accentor for ``uk``, ``be``, or ``ru``.
 
     Parameters
@@ -126,11 +126,11 @@ class _SileroStressor(MarkingModel):
     def __init__(self, lang: str, cache_dir: str | None = None, model_id: str = "silero") -> None:
         super().__init__(cache_dir)
         self._model_id = model_id
-        self.lang = resolve_lang(lang, MAIN_LANGS)
+        self.lang = resolve_lang(lang, SILERO_LANGS)
 
     def _load(self) -> None:
         subdir = hf_dir(self.lang, "silero")
-        data = _download_files(subdir, _MAIN_FILES, self._cache_dir, model_id=self._model_id)
+        data = _download_files(subdir, _SILERO_FILES, self._cache_dir, model_id=self._model_id)
 
         with open(data["meta.json"]) as fh:
             meta = json.load(fh)
@@ -154,7 +154,6 @@ class _SileroStressor(MarkingModel):
             providers=["CPUExecutionProvider"],
         )
 
-        # Per-language settings from meta.json (set by export script)
         self._has_yo: bool = meta.get("has_yo", self.lang == "ru")
 
         # ru resolves homographs; a bundle from before the resolver leaves
@@ -179,9 +178,6 @@ class _SileroStressor(MarkingModel):
         self._vowels: str = meta.get("vowels", _RU_VOWELS)
 
 
-    # ------------------------------------------------------------------
-    # Tokenisation
-    # ------------------------------------------------------------------
 
     def _tokenize(self, sentence: str):
         """Tokenise via the shared tokenizer; ru, uk and be mask unstressed hyphen parts."""
@@ -189,9 +185,6 @@ class _SileroStressor(MarkingModel):
             return tokenize(sentence, _RE_RU_COND, lang="ru")
         return tokenize(sentence, self._re_cond, lang=self.lang)
 
-    # ------------------------------------------------------------------
-    # Embedding pool
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _word_ngrams(text: str) -> list:
@@ -217,9 +210,6 @@ class _SileroStressor(MarkingModel):
             out[k] = self._W[ids].mean(axis=0)
         return out
 
-    # ------------------------------------------------------------------
-    # ONNX inference
-    # ------------------------------------------------------------------
 
     def _predict(self, clean_tokens: list):
         n = len(clean_tokens)
@@ -247,9 +237,6 @@ class _SileroStressor(MarkingModel):
                 yo_prob[i] = y_prob[row, y_arg[row]]
         return stress_pred, stress_prob, yo_pred, yo_prob
 
-    # ------------------------------------------------------------------
-    # Decoding helpers
-    # ------------------------------------------------------------------
 
     def _get_positions(self, word: str, stressed_vowel_ids, yo_vowel_ids):
         vowel_ids = [i for i, c in enumerate(word) if c in self._vowels]

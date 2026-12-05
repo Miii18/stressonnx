@@ -101,12 +101,10 @@ def lower_preserving_length(text: str, turkic: bool = False) -> str:
 
 
 def _encoder(tokenizer):
-    """The object that encodes for a ``tokenizers.Tokenizer``.
+    """The object that encodes for *tokenizer*.
 
-    From tokenizers 1.0.0rc4 on, only the ``CompiledTokenizer`` that
-    ``Tokenizer.compile()`` builds can encode, with no truncation and no
-    padding.  Older versions, 1.0.0rc1 to rc3 among them, have no
-    ``compile()`` and encode on the ``Tokenizer``.
+    tokenizers 1.0.0rc4 and later encode only through ``compile()``; no
+    stable release has it.
     """
     if not hasattr(tokenizer, "compile"):
         return tokenizer

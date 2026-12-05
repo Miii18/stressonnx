@@ -260,7 +260,7 @@ huggingface-cli upload TigreGotico/stressonnx-models /tmp/uk/ <lang>/
 ```
 
 **Register:** add `"silero": "<lang>"` to the language's `hf` map in
-`stressonnx/languages/<lang>.json` (see §4 above).  `MAIN_LANGS`,
+`stressonnx/languages/<lang>.json` (see §4 above).  `SILERO_LANGS`,
 `DEFAULT_MODEL`, and `MODEL_REGISTRY["silero"].langs` are all derived
 automatically from that.
 

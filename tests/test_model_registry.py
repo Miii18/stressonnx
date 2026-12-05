@@ -6,7 +6,7 @@ from stressonnx import (
     make_stressor,
     stress,
     RUACCENT_LANGS,
-    MAIN_LANGS,
+    SILERO_LANGS,
     SIMPLE_LANGS,
     ALL_LANGS,
 )
@@ -47,7 +47,7 @@ def test_default_model_ukr_bel():
 
 
 def test_default_model_simple_langs():
-    for lang in SIMPLE_LANGS - MAIN_LANGS - RUACCENT_LANGS:
+    for lang in SIMPLE_LANGS - SILERO_LANGS - RUACCENT_LANGS:
         assert DEFAULT_MODEL[lang] == "simple"
 
 
@@ -92,9 +92,9 @@ def test_make_stressor_simple_returns_simple_stressor():
 
 
 def test_make_stressor_silero_returns_silero_stressor():
-    from stressonnx.backends.silero import _SileroStressor
+    from stressonnx.backends.silero import SileroStressor
     s = make_stressor(model="silero", lang="uk")
-    assert isinstance(s, _SileroStressor)
+    assert isinstance(s, SileroStressor)
 
 
 def test_make_stressor_ruaccent_returns_ruaccent_stressor():
@@ -111,9 +111,9 @@ def test_make_stressor_default_ru():
 
 
 def test_make_stressor_default_ukr():
-    from stressonnx.backends.silero import _SileroStressor
+    from stressonnx.backends.silero import SileroStressor
     s = make_stressor(lang="uk")
-    assert isinstance(s, _SileroStressor)
+    assert isinstance(s, SileroStressor)
 
 
 # ---------------------------------------------------------------------------

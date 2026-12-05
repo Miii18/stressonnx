@@ -38,7 +38,7 @@ for w in result.words:
 `w.stressed_index` is the offset of the stressed vowel *within the word*
 (`None` if the word carries no mark). A hyphenated compound can carry more
 than one mark. `w.stressed_indices` lists every marked offset in order, and
-`w.stressed_index` is the first of them:
+`w.stressed_index` is a read-only property: the first of them, or `None`.
 
 ```python
 w, = analyze("Татарстан-Россия", "tt").words

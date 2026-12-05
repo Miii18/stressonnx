@@ -61,9 +61,9 @@ import urllib.request
 import zipfile
 import xml.etree.ElementTree as ET
 
-from stressonnx.backends.silero import _SileroStressor
+from stressonnx.backends.silero import SileroStressor
 from stressonnx.download import _download_files
-from stressonnx.registry import _MAIN_FILES
+from stressonnx.registry import _SILERO_FILES
 
 UPSTREAM = "GrammarDB"
 UPSTREAM_URL = "https://github.com/Belarus/GrammarDB"
@@ -173,7 +173,7 @@ def marked_parts(marked: str, raw: list) -> list:
     return parts
 
 
-def collect(zip_path: str, stressor: _SileroStressor, todo_vetoes: bool = True,
+def collect(zip_path: str, stressor: SileroStressor, todo_vetoes: bool = True,
             common_over_name: bool = False):
     """Map each runtime key to its single stressed-vowel ordinal, plus counts.
 
@@ -312,7 +312,7 @@ def wiktionary_disagrees(entries: dict, readings: dict) -> dict:
     return out
 
 
-def pipeline_ordinals(stressor: _SileroStressor, words: list) -> list:
+def pipeline_ordinals(stressor: SileroStressor, words: list) -> list:
     """Vowel ordinal the pipeline marks in each word, or None when it marks none."""
     vowels = set(stressor._vowels)
     out = []
@@ -353,10 +353,10 @@ def main():
                                (args.kaikki, KAIKKI_SHA256, "the pinned kaikki dump")):
         if sha256(path) != digest:
             raise SystemExit(f"{path} is not {what} (sha256 differs)")
-    data = _download_files("bel", _MAIN_FILES, args.cache_dir, model_id="silero")
+    data = _download_files("bel", _SILERO_FILES, args.cache_dir, model_id="silero")
     with open(data["meta.json"], encoding="utf-8") as fh:
         meta = json.load(fh)
-    stressor = _SileroStressor("be", cache_dir=args.cache_dir)
+    stressor = SileroStressor("be", cache_dir=args.cache_dir)
     stressor._ensure_loaded()
     # drop the entries of an earlier run so the pipeline is measured alone
     stressor._dictionary = {}

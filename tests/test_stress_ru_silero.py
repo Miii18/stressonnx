@@ -34,9 +34,9 @@ def test_silero_ru_in_registry():
 
 
 def test_silero_ru_make_stressor():
-    from stressonnx import make_stressor, _SileroStressor
+    from stressonnx import make_stressor, SileroStressor
     s = make_stressor(model="silero", lang="ru")
-    assert isinstance(s, _SileroStressor)
+    assert isinstance(s, SileroStressor)
     assert callable(s)
 
 
@@ -71,12 +71,12 @@ def _stale_ru_bundle(tmp_path, model_cache_dir, skip_stress, skip_yo):
     import shutil
 
     from stressonnx.download import _download_files
-    from stressonnx.registry import _MAIN_FILES
+    from stressonnx.registry import _SILERO_FILES
 
-    current = _download_files("ru", _MAIN_FILES, model_cache_dir)
+    current = _download_files("ru", _SILERO_FILES, model_cache_dir)
     bundle = tmp_path / "ru"
     bundle.mkdir()
-    for name in _MAIN_FILES:
+    for name in _SILERO_FILES:
         if name != "meta.json":
             shutil.copy(current[name], bundle / name)
     with open(current["meta.json"]) as fh:

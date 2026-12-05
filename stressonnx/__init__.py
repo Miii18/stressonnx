@@ -14,7 +14,7 @@ from stressonnx.registry import (
     MODEL_REGISTRY,
     DEFAULT_MODEL,
     RUACCENT_LANGS,
-    MAIN_LANGS,
+    SILERO_LANGS,
     SIMPLE_LANGS,
     STRESSRNN_LANGS,
     UK_ACCENTOR_LANGS,
@@ -31,7 +31,7 @@ from stressonnx.langs import resolve_lang
 from stressonnx.notation import STRESS_TOKEN, to_plus_notation
 from stressonnx.backends import (
     KubatabaStressor,
-    _SileroStressor,  # noqa: F401  (tests import it from the package)
+    SileroStressor,
     SimpleStressor,
     RuAccentStressor,
     StressRnnStressor,
@@ -54,26 +54,16 @@ def stress(
     fallback: bool = False,
     prefer: str | None = None,
 ) -> str:
-    """Insert stress marks into *text*.
-
-    Thin wrapper over the shared :data:`DEFAULT_PIPELINE` —
-    ``StressPipeline().stress(...)`` gives you the same behavior with a
-    private cache.  Parameters:
+    """Insert stress marks into *text*, on the shared :data:`DEFAULT_PIPELINE`.
 
     - ``lang``: BCP-47 tag (``"ru"``, ``"uk"``, ``"az-Latn"`` …).
-    - ``model``: explicit model id (``"ruaccent"``,
-      ``"ruaccent-int8"``, ``"ruaccent-big-poetry"``, ``"ruaccent-silero"``,
-      ``"ruaccent-silero-int8"``, ``"silero"``, ``"simple"``) — default:
-      the best model for *lang*.
-    - ``prefer``: capability strategy instead of a model id — ``"best"``
-      (quality), ``"fast"`` (latency), ``"smallest"`` (download size).
-      Passing it together with ``model`` raises :class:`ValueError`.
-    - ``notation``: ``"diacritic"`` (combining acute after the vowel) or
-      ``"plus"``; unknown values raise :class:`ValueError`.
-    - ``fallback``: walk down the quality chain on
-      :class:`ModelDownloadError` / :class:`ModelLoadError`.
-
-    For structured, offset-based results use :func:`analyze`.
+    - ``model``: a key of :data:`MODEL_REGISTRY` (see ``docs/models.md``);
+      default: the default model for *lang*.
+    - ``prefer``: ``"best"``, ``"fast"`` or ``"smallest"`` instead of
+      ``model``; both together raise :class:`ValueError`.
+    - ``notation``: ``"diacritic"`` (U+0301 after the vowel) or ``"plus"``.
+    - ``fallback``: on :class:`ModelDownloadError` or
+      :class:`ModelLoadError`, try the next model of :data:`FALLBACK_PRIORITY`.
 
         >>> stress("старинный замок стоит на горе", "ru")
         'стари́нный за́мок сто́ит на горе́'
@@ -82,21 +72,35 @@ def stress(
                                    fallback=fallback, prefer=prefer)
 
 
-def stress_batch(texts, lang: str, **kwargs) -> list:
-    """Stress a sequence of texts (see :meth:`StressPipeline.stress_batch`)."""
-    return DEFAULT_PIPELINE.stress_batch(texts, lang, **kwargs)
+def stress_batch(
+    texts,
+    lang: str,
+    model: str | None = None,
+    notation: str = "diacritic",
+    fallback: bool = False,
+    prefer: str | None = None,
+) -> list:
+    """Stress each text of *texts* (see :meth:`StressPipeline.stress_batch`)."""
+    return DEFAULT_PIPELINE.stress_batch(texts, lang, model=model, notation=notation,
+                                         fallback=fallback, prefer=prefer)
 
 
-def analyze(text: str, lang: str, **kwargs) -> StressResult:
-    """Structured stressing: per-word spans with offsets into *text* itself.
+def analyze(
+    text: str,
+    lang: str,
+    model: str | None = None,
+    fallback: bool = False,
+    prefer: str | None = None,
+) -> StressResult:
+    """Per-word stress offsets into *text* (see :meth:`StressPipeline.analyze`).
 
         >>> r = analyze("замок стоит", "ru")
         >>> [(w.text, w.stressed_index) for w in r.words]
         [('замок', 1), ('стоит', 2)]
-        >>> r.text                      # the marked rendering
+        >>> r.text
         'за́мок сто́ит'
     """
-    return DEFAULT_PIPELINE.analyze(text, lang, **kwargs)
+    return DEFAULT_PIPELINE.analyze(text, lang, model=model, fallback=fallback, prefer=prefer)
 
 
 def warm_up(lang: str, model: str | None = None) -> None:
@@ -124,6 +128,7 @@ __all__ = [
     "ModelLoadError",
     "FALLBACK_PRIORITY",
     "DEFAULT_PIPELINE",
+    "SileroStressor",
     "SimpleStressor",
     "RuAccentStressor",
     "StressRnnStressor",
@@ -133,7 +138,7 @@ __all__ = [
     "MODEL_REGISTRY",
     "DEFAULT_MODEL",
     "RUACCENT_LANGS",
-    "MAIN_LANGS",
+    "SILERO_LANGS",
     "SIMPLE_LANGS",
     "STRESSRNN_LANGS",
     "UK_ACCENTOR_LANGS",

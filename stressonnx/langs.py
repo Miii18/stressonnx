@@ -35,45 +35,21 @@ _ISO_15924 = {
 
 
 def resolve_lang(lang: str, supported) -> str:
-    """Normalize a BCP-47 tag to the canonical key used by *supported*.
+    """The canonical tag of *supported* (a mapping or an iterable) that *lang* names.
 
-    Every stress-relevant lookup table is keyed by a canonical BCP-47 tag
-    (``"ru"``, ``"az-Cyrl"``, ``"uz-Latn"`` …).  Callers routinely pass
-    regional variants (``"ru-RU"``, ``"uk_UA"``) or different casing
-    (``"RU"``), so every public lookup goes through this resolver instead of
-    an exact-match ``dict.get``/``in`` check.
+    Case and ``_``/``-`` do not matter.  First match wins:
 
-    Resolution order, first match wins:
+    1. the exact tag;
+    2. language + script, when the tag has a 4-letter script subtag
+       (``"uz-Latn-UZ"`` → ``"uz-Latn"``).  That script decides: the tag
+       resolves to the language + script entry, to the bare language when
+       it uses that script (``"ru-Cyrl"`` → ``"ru"``), or not at all
+       (``"ru-Latn"`` does not fall back to the Cyrillic ``"ru"``);
+    3. the bare language (``"ru-RU"`` → ``"ru"``), only for a tag with no
+       script subtag.
 
-    1. exact tag (case-insensitive; ``_`` treated as ``-``);
-    2. language + script subtag, when the tag carries a 4-letter script
-       subtag (``"uz-Latn-UZ"`` → ``"uz-Latn"``) — the script is never
-       guessed, only read off the tag itself.  When the tag names a script
-       this way, that script decides the outcome: it resolves to the
-       matching language+script entry, or to the bare language when that
-       language is written in the named script (``"ru-Cyrl"`` → ``"ru"``),
-       or the tag is unsupported outright (``"ru-Latn"`` must not silently
-       fall back to the Cyrillic ``"ru"`` model);
-    3. bare language subtag (``"ru-RU"`` → ``"ru"``) — only reached when the
-       tag carried no script subtag at all.
-
-    Parameters
-    ----------
-    lang:
-        The tag as given by the caller.
-    supported:
-        A mapping keyed by canonical tags, or an iterable of canonical tags.
-
-    Returns
-    -------
-    str
-        The canonical tag as it appears in *supported*.
-
-    Raises
-    ------
-    UnsupportedLanguageError
-        If *lang* is not a string, or no candidate resolves against
-        *supported*.
+    Raises :class:`UnsupportedLanguageError` when *lang* is not a string or
+    nothing matches.
     """
     if not isinstance(lang, str):
         raise UnsupportedLanguageError(lang, supported)

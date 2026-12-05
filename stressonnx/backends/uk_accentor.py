@@ -143,9 +143,6 @@ class UkAccentorStressor(MarkingModel):
         self._decoder = ort.InferenceSession(data["decoder.onnx"], sess_options=opts,
                                              providers=["CPUExecutionProvider"])
 
-    # ------------------------------------------------------------------
-    # Pieces
-    # ------------------------------------------------------------------
 
     def _encode(self, text: str) -> list:
         """SentencePiece pieces of *text*; an unknown character is ``<unk>``."""
@@ -166,11 +163,9 @@ class UkAccentorStressor(MarkingModel):
         text = "".join(out).replace("▁", " ")
         return text[1:] if text.startswith(" ") else text
 
-    # ------------------------------------------------------------------
     # Beam search, as CTranslate2 runs it: beam 2, patience 1, length
     # penalty 1 over the length including the end token, repetition
     # penalty 1.2 on the logits, one hypothesis, no sampling
-    # ------------------------------------------------------------------
 
     def _translate(self, pieces: list) -> list:
         """Output pieces for one chunk of input pieces."""
@@ -224,7 +219,6 @@ class UkAccentorStressor(MarkingModel):
             scores = cand_score[kept].astype(np.float32)
         raise AssertionError("unreachable")
 
-    # ------------------------------------------------------------------
     # Public contract
     def _composed_mark_offsets(self, text: str) -> tuple[list, list]:
         self._ensure_loaded()

@@ -14,7 +14,6 @@ import pytest
 
 from stressonnx import STRESS_TOKEN, analyze, stress
 from stressonnx.download import _download_files
-from stressonnx.pipeline import _align_marks
 from stressonnx.registry import MODEL_REGISTRY
 
 
@@ -90,18 +89,6 @@ def test_soft_hyphen_does_not_hide_a_dropped_letter(accents):
     text = "корова і­молоко"
     expected = _from_dictionary(accents, "корова") + " і­молоко"
     assert stress(text, "ru", model="ruaccent") == expected
-
-
-@pytest.mark.parametrize("original,marked,expected", [
-    # restored ё: зеленый → зелёный, offset 3 holds the е
-    ("зеленый", "зелё́ный", ([3], [3])),
-    ("зеленый", "зелё́ный", ([3], [3])),
-    # ё already in the input is not a restoration
-    (nfd("жёлтый"), nfd("жё́лтый"), ([1], [])),
-    ("жёлтый", "жё́лтый", ([1], [])),
-])
-def test_align_marks_finds_yo_in_both_forms(original, marked, expected):
-    assert _align_marks(original, marked) == expected
 
 
 @pytest.mark.parametrize("form", ["NFC", "NFD"])
