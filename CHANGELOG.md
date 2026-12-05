@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a79](https://github.com/TigreGotico/stressonnx/tree/0.0.3a79) (2026-12-05)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a78...0.0.3a79)
+
+**Merged pull requests:**
+
+- fix: keep Ukrainian apostrophe words in the Wiktionary vocabulary build [\#191](https://github.com/TigreGotico/stressonnx/pull/191) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a78](https://github.com/TigreGotico/stressonnx/tree/0.0.3a78) (2026-12-05)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a77...0.0.3a78)
@@ -365,10 +373,6 @@
 ## [0.0.3a31](https://github.com/TigreGotico/stressonnx/tree/0.0.3a31) (2026-11-06)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a30...0.0.3a31)
-
-**Merged pull requests:**
-
-- fix: map silero exception indices onto the token as written [\#73](https://github.com/TigreGotico/stressonnx/pull/73) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a30](https://github.com/TigreGotico/stressonnx/tree/0.0.3a30) (2026-11-06)
 
