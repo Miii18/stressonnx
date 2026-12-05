@@ -41,6 +41,7 @@ The output is the combining acute accent (U+0301) after the stressed vowel. The 
 | [Output contracts](contracts.md) | know what each model does with one-vowel words, input marks, the normal form and ё |
 | [Offline use and failure behaviour](offline-and-errors.md) | run without a network, and handle download and load errors |
 | [Download sizes](model-sizes.md) | find the download size of each model for each language |
+| [First-call time](load-time.md) | find the size, import time and first-call time of each model on a cold cache |
 | [Language guide](languages.md) | learn why each language needs stress marks, with sources |
 | [Model reference](models.md) | learn how each backend works and where it fails |
 | [Architecture](architecture.md) | learn the package layout, registry, data flow and cache |
@@ -58,7 +59,6 @@ The output is the combining acute accent (U+0301) after the stressed vowel. The 
 - `export/verify_e2e.py` does not start (#200).
 - `stressrnn` adds marks to a word that has a `+` mark (#201).
 - The scores come from regression sets. Some sets share a source with the training data of a model (for example, russtress and `stressrnn`), so those scores are optimistic. No set is held out from development.
-- No committed file holds the time of the first call on a cold cache.
 
 ## Related projects
 

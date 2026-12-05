@@ -69,8 +69,8 @@ The script reads the file sizes from the Hugging Face Hub and downloads no model
 ## Limits
 
 - `model_sizes.json` has no size for `stressrnn`, `uk-accentor`, `kubataba` and the `-int8` and `big-poetry` variants of `ruaccent`. `prefer=` never picks these models.
-- No committed file holds the time of the first call on a cold cache. This page gives no timing.
+- This page gives no timing. See [First-call time](load-time.md).
 
 ---
 
-[← Offline use and failure behaviour](offline-and-errors.md) · [Home](index.md) · [Language guide →](languages.md)
+[← Offline use and failure behaviour](offline-and-errors.md) · [Home](index.md) · [First-call time →](load-time.md)

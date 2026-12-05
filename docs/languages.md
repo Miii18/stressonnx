@@ -453,4 +453,4 @@ these languages, university pronunciation dictionaries are ideal, see
 
 ---
 
-[← Download sizes](model-sizes.md) · [Home](index.md) · [Model reference →](models.md)
+[← First-call time](load-time.md) · [Home](index.md) · [Model reference →](models.md)
