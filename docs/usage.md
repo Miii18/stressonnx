@@ -1,5 +1,13 @@
 # Usage
 
+<!-- agent-hint
+covers: how to call stress, analyze and stress_batch, pick a model or a capability, and choose a notation
+source: stressonnx/__init__.py, stressonnx/pipeline.py
+generated: no
+verify: python -m pytest -q tests/test_docs.py -k usage
+see: contracts.md
+-->
+
 ```python
 from stressonnx import StressPipeline, analyze, stress, to_plus_notation
 
@@ -71,8 +79,9 @@ to_plus_notation("приве́т")                # 'прив+ет'  (handles NF
 
 ## ё restoration (Russian)
 
-Both Russian neural backends restore ё that writers commonly type as е:
-`зеленый → зелё́ный`. Genuinely ambiguous ё-homographs (все/всё) are resolved
+The `ruaccent` and `silero` families restore ё that writers often type as е:
+`зеленый → зелё́ный`. `stressrnn`, `kubataba` and `simple` do not. See
+[Output contracts](contracts.md#ё-restoration-russian). Genuinely ambiguous ё-homographs (все/всё) are resolved
 from context by `ruaccent` and by the homograph resolver of `silero`.
 
 ## Guarding by writing system
@@ -92,4 +101,4 @@ plain strings shared with phoonnx's `Alphabet` enum for direct comparison.
 
 ---
 
-[← Supported languages and models](supported-languages.md) · [Home](index.md) · [Offline use and failure behaviour →](offline-and-errors.md)
+[← Supported languages and models](supported-languages.md) · [Home](index.md) · [Output contracts →](contracts.md)

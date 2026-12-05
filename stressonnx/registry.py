@@ -116,7 +116,7 @@ HF_REPO_ID = "TigreGotico/stressonnx-models"
 #: Pinned commit of the model repository.  Every file of every bundle is
 #: fetched from exactly this revision, so releases are reproducible and an
 #: upstream force-push cannot change what users run.  Bump deliberately when
-#: models are uploaded (see export/ADDING_A_LANGUAGE.md).
+#: models are uploaded (see docs/adding-a-language.md).
 HF_REPO_REVISION = "cb1594ddf81928e678a3a7ee7a22415e6e3a218f"
 
 # Files of the silero family

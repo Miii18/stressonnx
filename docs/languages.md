@@ -1,5 +1,13 @@
 # Language guide: why each language needs stress marking
 
+<!-- agent-hint
+covers: why each language needs stress marks, its stress system, and what stressonnx does for it, with sources
+source: stressonnx/languages/*.json (sources), stressonnx/backends/simple.py (rules)
+generated: no
+verify: python -m pytest -q tests/test_v2_api.py
+see: models.md
+-->
+
 This page explains, language by language, why a text-to-speech system needs
 stress information before it can pronounce text, what kind of stress system
 the language has, and exactly what stressonnx does about it. It has three
@@ -441,8 +449,8 @@ stressonnx does not use it.
 
 If you can contribute a stressed lexicon or an evaluation set for any of
 these languages, university pronunciation dictionaries are ideal, see
-[`export/ADDING_A_LANGUAGE.md`](../export/ADDING_A_LANGUAGE.md).
+[Add a language](adding-a-language.md).
 
 ---
 
-[← Offline use and failure behaviour](offline-and-errors.md) · [Home](index.md) · [Model reference →](models.md)
+[← Download sizes](model-sizes.md) · [Home](index.md) · [Model reference →](models.md)

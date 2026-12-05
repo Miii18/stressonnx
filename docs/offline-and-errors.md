@@ -1,10 +1,16 @@
 # Offline use and failure behaviour
 
+<!-- agent-hint
+covers: how the library downloads models, runs offline, and reports download and load errors
+source: stressonnx/download.py, stressonnx/errors.py, stressonnx/pipeline.py
+generated: no
+verify: python -m pytest -q tests/test_errors_fallback.py tests/test_download_layout.py
+see: model-sizes.md
+-->
+
  **First call per language downloads models** into the standard Hugging Face
-  cache (`~/.cache/huggingface`, relocatable via `HF_HOME`). Sizes: `ru`
-  ruaccent about 500 MB, silero tens of MB, kubataba about 31 MB. The
-  `simple` vocabularies are 10 MB for `ru`, 6 MB for `be` and under 1 MB
-  for the other languages.
+  cache (`~/.cache/huggingface`, relocatable via `HF_HOME`). The size of each
+  download is in [Download sizes](model-sizes.md).
 - **Warm up ahead of serving.** Call `warm_up(lang)` once at startup so no
   synthesis request ever blocks on a model download. It loads the same
   cached instance later `stress()` calls use.
@@ -69,4 +75,4 @@ sessions are thread-safe for inference).
 
 ---
 
-[← Usage](usage.md) · [Home](index.md) · [Language guide →](languages.md)
+[← Output contracts](contracts.md) · [Home](index.md) · [Download sizes →](model-sizes.md)

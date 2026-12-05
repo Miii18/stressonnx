@@ -1,5 +1,13 @@
 # stressonnx: model reference
 
+<!-- agent-hint
+covers: how each model family works, where it fails, and which model to choose
+source: stressonnx/backends/, benchmarks/RESULTS.md
+generated: no
+verify: python -m pytest -q tests/test_docs.py
+see: architecture.md
+-->
+
 > Per-language linguistic background lives in [languages.md](languages.md).
 
 ## Choosing a model
@@ -9,8 +17,8 @@
 | Russian general-purpose | `model="ruaccent-silero"` (default), or `prefer="best"`: the `ruaccent` pipeline, then the `silero` mark on the words it leaves unmarked; the most accurate id on both gold sets |
 | Russian, function words left unmarked | `model="ruaccent"` |
 | Russian, comparing homograph models | `model="ruaccent-big-poetry"` (the RUAccent `big_poetry` homograph model, less accurate on prose) |
-| Russian in memory-constrained environment | `model="silero"` (about 50 MB download and 170 MB resident, vs about 470 MB download), or `prefer="fast"`. `prefer="smallest"` picks the model with the smallest download: `simple` (10 MB), which holds about 510 MB once loaded |
-| Russian, less memory with homograph resolution | `model="ruaccent-silero-int8"`: about 145 MB download and 400 MB resident, a small loss on homographs |
+| Russian in memory-constrained environment | `model="silero"` (48.3 MB download against 500.6 MB for `ruaccent`; about 170 MB resident), or `prefer="fast"`. `prefer="smallest"` picks the model with the smallest download, `simple` (10.1 MB), which holds about 510 MB once loaded. The [size table](model-sizes.md) has each download |
+| Russian, less memory with homograph resolution | `model="ruaccent-silero-int8"`: a smaller download than the fp32 ids, about 400 MB resident, a small loss on homographs |
 | Ukrainian / Belarusian | `model="silero"` (default) |
 | Turkic / Caucasian / minority languages | `model="simple"` (default) |
 | Don't care which model, just want a capability | `prefer="best"` / `"fast"` / `"smallest"` instead of a model id. `model=` together with `prefer=` raises `ValueError` |
@@ -127,7 +135,8 @@ first vowel: `по-мо́ему`, `по-тво́ему`, `по-сво́ему`, 
 ## Monosyllable (single-vowel word) policy
 
 Backends differ in whether they force a mark onto a word with exactly one
-vowel:
+vowel. [Output contracts](contracts.md#words-with-one-vowel) gives the
+contract and the grammar sources:
 
 | Backend | Single-vowel word policy |
 |---------|--------------------------|
@@ -265,7 +274,7 @@ run marks `оно́`).
 - Tokenizers: loaded via the `tokenizers` library (HuggingFace fast tokenizer
   JSON format). No `transformers` or `torch` required at runtime.
 - `onnxruntime` sessions are created lazily on the first call.
-- Total download: about 500 MB (about 145 MB for the `-int8` ids). Model files sit in the standard Hugging
+- Total download: 500.6 MB for the fp32 ids (see [Download sizes](model-sizes.md)). The `-int8` ids download less. Model files sit in the standard Hugging
   Face cache (respecting `HF_HOME` and `HF_HUB_OFFLINE`) unless an explicit
   `cache_dir=` is passed, in which case the layout is
   `cache_dir/ru_ruaccent/<file>`.
@@ -283,7 +292,6 @@ Measured on a laptop with two onnxruntime threads per session:
 
 | | fp32 | int8 |
 |---|---|---|
-| ruaccent download | 501 MB | 144 MB |
 | ruaccent RSS after load | 652 MB | 313 MB |
 | ruaccent-silero RSS after load | 766 MB | 398 MB |
 | ruaccent cold load | 4.2 s | 2.5 s |
@@ -356,7 +364,7 @@ On russtress the homograph accuracy is that of `ruaccent` (0.833),
 because the fill never touches a word `ruaccent` marked. On Wiktionary it
 rises from 0.926 to 0.933: the fill marks homograph targets that `ruaccent`
 left unmarked.
-The cost is the `silero` bundle on top of `ruaccent` (48 MB more download,
+The cost is the `silero` bundle on top of `ruaccent` (48.3 MB more download,
 about 30 MB more peak memory: 763 MB against 730 MB on 300 russtress rows)
 and one `silero` pass per call (11.4 against 9.5 ms per russtress row in
 the scoreboard run). `ruaccent` itself is unchanged: `model="ruaccent"`
@@ -393,7 +401,7 @@ default stays `turbo3.1`.
 
 ### Limitations
 
-- **Large download.** About 470 MB is unsuitable for edge devices.
+- **Large download.** 500.6 MB is too large for many edge devices.
 - **Russian only.** The pipeline is monolingual by design.
 - **Context window.** Works best on short-to-medium sentences. Very long
   inputs (more than 512 subword tokens) are truncated internally by the
@@ -750,8 +758,8 @@ file holds 8,363 keys.
 
 The silero Russian model is accurate for unambiguous words and resolves
 homographs from a short context window. It is a valid alternative when:
-- The about-470 MB ruaccent download is impractical.
-- Fast cold-start is required (silero ru downloads about 50 MB).
+- The 500.6 MB `ruaccent` download is too large.
+- A short first call on an empty cache is necessary (`silero` for `ru` downloads 48.3 MB).
 
 ### Limitations
 
@@ -940,16 +948,17 @@ per token:
                     per-language positional rule:
                     "last"   → rightmost vowel
                     "first"  → leftmost vowel
-                    "kat"    → ≤3 vowels → first, else penultimate
+                    "antepenult" → third vowel from the end, first for shorter words
                     "none"   → unstressed (no mark inserted)
+                    (and the language rules chv, hye, tgk, mdf,
+                     tat, kbd, kjh in OOV_RULES)
 ```
 
 Each entry in `vocab.gz` is `word<space>vowel_ordinal`: "stress the Nth
 vowel of the word", counted over the per-script vowel superset in
 `stressonnx/_common.py` (`SCRIPT_VOWELS`) rather than a raw character index,
 so the vocabulary survives casing and digraph differences that would shift
-a character offset. `meta.json` records `"vocab_format":
-"vowel_ordinal_v2"`. See `export/ADDING_A_LANGUAGE.md` for the full format
+a character offset. See [Add a language](adding-a-language.md) for the full format
 and `export/convert_vocabs_to_ordinals.py` for the converter from the
 character-index encoding.
 
@@ -1082,9 +1091,10 @@ rule approximates this poorly for multi-syllable native words, so dictionary
 coverage is the main quality lever.
 
 **Georgian (`ka`)**
-South Caucasian (Kartvelian), unrelated to Indo-European. Stress in Georgian
-is **initial** for words with 3 or fewer vowels and **penultimate** for
-longer words. The `"kat"` OOV rule implements this heuristic. Georgian
+South Caucasian (Kartvelian), unrelated to Indo-European. The `"antepenult"` OOV rule
+stresses the third vowel from the end, and the first vowel of a word with
+fewer than three vowels (Akhvlediani 1949, Gudava 1969, Aronson 1990, as
+cited in `stressonnx/backends/simple.py`). Georgian
 orthography is fully phonemic and stress is historically recessive, so
 dictionary coverage is high for standard vocabulary.
 
@@ -1120,13 +1130,13 @@ mark at all.
 
 | | ruaccent | silero | simple | kubataba |
 |---|---|---|---|---|
-| **Languages** | ru | uk, be, ru | 26 languages | ru (opt-in) |
+| **Languages** | ru | uk, be, ru | 26 language tags | ru (opt-in) |
 | **Context** | Sentence (BERT) | Word (n-gram) | Word (dict) | Sentence (char seq2seq) |
 | **Homograph resolution** | Yes (BERT + RoBERTa) | ru only (BERT) | No | No |
 | **е→ё restoration (ru)** | Yes | Yes | N/A | No |
 | **Yo-homograph (все/всё) disambiguation** | Yes | ru only | N/A | No |
 | **ONNX inference** | 4 models | 1 model (2 for ru) | None | 2 graphs, autoregressive |
-| **Download size** | ~470 MB | ~10 MB (ru ~50 MB) | ~1-5 MB (ru 10 MB) | ~31 MB |
+| **Download size** | 500.6 MB | 48.3 MB (ru), 9.5 MB (uk), 7.5 MB (be) | 10.1 MB (ru), 6.0 MB (be), 194.2 kB (uk) or less for the other languages | not measured |
 | **Cold-start latency** | High (4 sessions) | Low | Near-zero (ru about 15 s, 3.2M entries) | Low |
 | **Per-sentence latency** | ~50-200 ms | ~2-10 ms | <1 ms | ~150 ms per 13-character window |
 | **Runtime deps** | onnxruntime, tokenizers | onnxruntime, numpy | numpy only | onnxruntime, numpy |
@@ -1145,8 +1155,8 @@ file metadata at the pinned revision. For every language the order is
 `simple`, then `silero`, then `ruaccent`. `prefer="best"` sorts by the
 `accuracy` values of the language file, which are the russtress rows of
 `benchmarks/results.json`. A call that passes `model=` and `prefer=` raises
-`ValueError`. No strategy picks `kubataba` or `stressrnn` (Russian, 0.6 MB,
-onnxruntime + numpy, Apache-2.0): each is reached only by its `model=` id. `uk-accentor` (Ukrainian, 45 MB, onnxruntime + numpy + tokenizers,
+`ValueError`. No strategy picks `kubataba` or `stressrnn` (Russian,
+onnxruntime + numpy, Apache-2.0): each is reached only by its `model=` id. `uk-accentor` (Ukrainian, onnxruntime + numpy + tokenizers,
 MIT) is reached only by `model="uk-accentor"` in the same way.
 
 ## `"kubataba"`: character-level seq2seq Transformer (Russian, opt-in)
@@ -1188,7 +1198,7 @@ decoder step. Greedy decoding runs in numpy with one decoder call per output
 character and no key-value cache, so cost grows with the square of the
 window length. One process with two onnxruntime threads on a 24-core host
 at load about 25 takes about 150 ms per russtress row (13 characters on
-average) and 180 MB peak RSS. Download: about 31 MB.
+average) and 180 MB peak RSS.
 
 The generated copy is aligned back onto the input and only a mark on a
 vowel the input has at that place is kept; every input character comes
