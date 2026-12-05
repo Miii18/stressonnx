@@ -1,4 +1,4 @@
-"""Lazy model loading and the mark-offset rendering that most backends share."""
+"""Lazy model loading and the mark-offset interface of every backend."""
 import threading
 
 from stressonnx.errors import ModelDownloadError, ModelLoadError
@@ -33,18 +33,17 @@ class LazyModel:
 
 
 class MarkingModel(LazyModel):
-    """A model whose ``_composed_mark_offsets`` gives ``(marks, yo)`` offsets into NFC text."""
+    """A model that gives stress marks as offsets; a subclass defines ``_composed_mark_offsets`` on NFC text."""
 
     def __call__(self, sentence: str) -> str:
-        marks, yo = self.mark_offsets(sentence)
-        return in_form_of(sentence, render_marks(sentence, marks, yo))
+        return self.render(sentence, *self.mark_offsets(sentence))
 
     def mark_offsets(self, text: str) -> tuple[list, list]:
-        """Offsets into *text* of stressed characters and е→ё substitutions.
-
-        The work happens on the NFC form of *text*; each offset points at
-        the base character in *text* itself.
-        """
+        """Offsets in *text* of the stressed characters and of each е that becomes ё."""
         nfc, origin = composed(text)
         marks, yo = self._composed_mark_offsets(nfc)
         return [origin[o] for o in marks], [origin[o] for o in yo]
+
+    def render(self, text: str, marks: list, yo: list) -> str:
+        """*text* with the marks and ё of :meth:`mark_offsets`."""
+        return in_form_of(text, render_marks(text, marks, yo))

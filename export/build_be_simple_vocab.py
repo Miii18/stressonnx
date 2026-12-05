@@ -59,7 +59,7 @@ from build_be_grammardb_vocab import (
     wiktionary_readings,
 )
 from stressonnx._common import SCRIPT_VOWELS
-from stressonnx.backends.silero import _SileroStressor
+from stressonnx.backends.silero import SileroStressor
 from stressonnx.backends.simple import SimpleStressor, _load_vocab
 from stressonnx.download import _download_files
 from stressonnx.registry import LANGUAGES
@@ -122,7 +122,7 @@ def simple_entries(entries: dict, simple: SimpleStressor, vowels: set):
     return vocab, dropped
 
 
-def spellings(zip_path: str, stressor: _SileroStressor, simple: SimpleStressor) -> set:
+def spellings(zip_path: str, stressor: SileroStressor, simple: SimpleStressor) -> set:
     """Every ``simple`` key the database has a form for, with any stress."""
     keys = set()
     for marked, _, _ in forms(zip_path):
@@ -163,7 +163,7 @@ def main():
     meta_path = _download_files("bel", ["meta.json"], args.cache_dir, model_id="silero")["meta.json"]
     with open(meta_path, encoding="utf-8") as fh:
         meta = json.load(fh)
-    stressor = _SileroStressor("be", cache_dir=args.cache_dir)
+    stressor = SileroStressor("be", cache_dir=args.cache_dir)
     stressor._ensure_loaded()
     vowels = set(stressor._vowels)
     simple = SimpleStressor("be")

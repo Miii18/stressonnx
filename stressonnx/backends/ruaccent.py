@@ -30,7 +30,7 @@ import numpy as np
 import onnxruntime as ort
 
 from stressonnx._common import _RU_VOWELS, _UNSTRESSED_HYPHEN_CLITICS, _encoder, _softmax
-from stressonnx.backends._base import LazyModel
+from stressonnx.backends._base import MarkingModel
 from stressonnx.download import _download_files
 from stressonnx.registry import MODEL_REGISTRY
 from stressonnx.errors import UnknownModelError
@@ -240,6 +240,23 @@ def _ruaccent_split_by_sentences(text: str) -> list:
         return [text]
 
 
+def _unmarked(text: str) -> tuple[str, list]:
+    """*text* composed and without stress marks, and the offset in *text* of each character.
+
+    A U+0301 on a consonant is part of that letter and stays.
+    """
+    nfc, origin = composed(text)
+    base, base_origin, letter = [], [], ""
+    for ch, o in zip(nfc, origin):
+        if ch == STRESS_TOKEN and is_stress_base(letter):
+            continue
+        if not unicodedata.combining(ch):
+            letter = ch
+        base.append(ch)
+        base_origin.append(o)
+    return "".join(base), base_origin
+
+
 class _Tokenizer:
     """A ``tokenizer.json`` with truncation off, on tokenizers 0.x and 1.x.
 
@@ -324,49 +341,13 @@ class _Tokenizer:
         return [m.span() for m in self._pretoken_re.finditer(text)]
 
 
-class RuAccentStressor(LazyModel):
-    """Homograph-aware Russian stress accentor backed by RUAccent ONNX models.
+class RuAccentStressor(MarkingModel):
+    """Homograph-aware Russian stress on the four RUAccent ONNX models (see the module docstring).
 
-    Uses four ONNX models (no torch, no transformers):
-
-    * **stress_usage** (BERT-family token classifier) — predicts STRESS / NO_STRESS
-      per word in context.
-    * **yo_homograph** (DistilBERT token classifier) — resolves е→ё substitutions
-      for yo-homographs.
-    * **omograph** (NLI classifier: RoBERTa turbo3.1 or ruBERT big_poetry) —
-      picks the correct stressed variant of context-dependent homographs
-      (замок castle/lock, мука flour/torment, белок protein/squirrel …).
-    * **accent** (RoFormer char-level token classifier) — accentuates words not
-      found in the accent dictionary.
-
-    All tokenizers are loaded via the ``tokenizers`` library (HuggingFace
-    *fast tokenizer* format) without requiring ``transformers`` or ``torch``.
-
-    Attribution
-    -----------
-    Derived from RUAccent by Den4ikAI
-    (https://github.com/Den4ikAI/ruaccent), MIT.  Models sourced from
-    ``ruaccent/accentuator`` on HuggingFace and mirrored to
-    ``TigreGotico/stressonnx-models`` under ``ru_ruaccent/``.
-
-    Parameters
-    ----------
-    cache_dir:
-        Override the model storage directory (default: the standard
-        Hugging Face cache).
-    omograph:
-        Omograph model, a key of :data:`OMOGRAPH_MODELS`.  Only this model
-        is downloaded and loaded.
-    precision:
-        Weights of the stress-usage and omograph models, a key of
-        :data:`PRECISIONS`.  The other two models are small and ship in
-        fp32 only.
-
-    Raises
-    ------
-    UnknownModelError
-        If *omograph* is not a key of :data:`OMOGRAPH_MODELS`, or
-        *precision* not a key of :data:`PRECISIONS`.
+    *omograph* is a key of :data:`OMOGRAPH_MODELS` and *precision* a key of
+    :data:`PRECISIONS` (the stress-usage and omograph weights); an unknown
+    key raises :class:`UnknownModelError`.  ``fill="silero"`` marks the
+    words that ruaccent leaves unmarked with silero.
     """
 
     def __init__(
@@ -393,8 +374,8 @@ class RuAccentStressor(LazyModel):
         # silero loads first: a failure here costs no ruaccent session, and
         # the pipeline retries a failed load after each cooldown
         if self._fill == "silero":
-            from stressonnx.backends.silero import _SileroStressor
-            self._silero = _SileroStressor(lang="ru", cache_dir=self._cache_dir, model_id=self._model_id)
+            from stressonnx.backends.silero import SileroStressor
+            self._silero = SileroStressor(lang="ru", cache_dir=self._cache_dir, model_id=self._model_id)
             self._silero._ensure_loaded()
 
         omograph_files = [f"{self._omograph_dir}/{self._model_file}", f"{self._omograph_dir}/tokenizer.json"]
@@ -460,9 +441,6 @@ class RuAccentStressor(LazyModel):
         # Single-vowel mappings from RUAccent
         self._accents.update({"о": "+о", "О": "+О"})
 
-    # ------------------------------------------------------------------
-    # Internal helpers
-    # ------------------------------------------------------------------
 
     def _predict_word_labels(
         self,
@@ -717,28 +695,16 @@ class RuAccentStressor(LazyModel):
             pos += len(word)
         return marks, yo
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
 
-    def __call__(self, text: str) -> str:
-        """Stress *text*; every character except input stress marks comes back.
+    def mark_offsets(self, text: str) -> tuple[list, list]:
+        """Offsets in *text* of the stressed characters and of each е that becomes ё.
 
         The models read *text* the way upstream RUAccent feeds them: composed
-        (so NFD й and ё survive), without the characters outside the
-        allow-list.  Marks found there map back onto the full text.  Stress
-        marks already in the input are dropped and derived again.  A U+0301
-        on a consonant is part of that letter and comes back unchanged.
+        (so NFD й and ё survive), without its stress marks and without the
+        characters outside the allow-list.  The marks map back onto *text*.
         """
         self._ensure_loaded()
-        base, letter = [], ""
-        for ch in composed(text)[0]:
-            if ch == STRESS_TOKEN and is_stress_base(letter):
-                continue
-            if not unicodedata.combining(ch):
-                letter = ch
-            base.append(ch)
-        base = "".join(base)
+        base, origin = _unmarked(text)
         kept = [i for i, c in enumerate(base) if _ruaccent_norm(c)]
         norm = "".join(base[i] for i in kept).translate(_DELETED_WHITESPACE)
         marks, yo = [], []
@@ -752,9 +718,16 @@ class RuAccentStressor(LazyModel):
         marks = [kept[o] for o in marks if o in whole]
         if self._silero is not None:
             marks += self._silero_fill(base, kept, norm, whole, marks)
-        return in_form_of(text, render_marks(
-            base, marks, [kept[o] for o in yo if o in whole],
-        ))
+        yo = [kept[o] for o in yo if o in whole and base[kept[o]] in "еЕ"]
+        return [origin[o] for o in marks], [origin[o] for o in yo]
+
+    def render(self, text: str, marks: list, yo: list) -> str:
+        """*text* without its stress marks, with the marks and ё of :meth:`mark_offsets`."""
+        base, origin = _unmarked(text)
+        at = {}
+        for i, o in enumerate(origin):
+            at.setdefault(o, i)
+        return in_form_of(text, render_marks(base, [at[o] for o in marks], [at[o] for o in yo]))
 
     def _silero_fill(self, base: str, kept: list, norm: str, whole: set, marks: list) -> list:
         """silero's marks, as offsets into *base*, on the tokens *marks* leaves unmarked.

@@ -179,7 +179,6 @@ def _plus_to_diacritic(word: str) -> str:
     while i < len(word):
         ch = word[i]
         if ch == "+" and i + 1 < len(word):
-            # Insert the vowel then the combining acute
             result.append(word[i + 1])
             result.append(STRESS_TOKEN)
             i += 2

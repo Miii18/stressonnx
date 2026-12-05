@@ -89,43 +89,20 @@ def test_analyze_compound_marks_per_word():
     ]
 
 
-def test_stressed_word_single_index_construction_still_compares_equal():
+def test_stressed_word_index_is_first_of_indices():
     (w,) = analyze("Татарстан", "tt").words
-    assert w == StressedWord("Татарстан", 0, 9, 7)
-    assert StressedWord("на", 0, 2, None).stressed_indices == ()
+    assert w == StressedWord("Татарстан", 0, 9, (7,))
+    assert StressedWord(text="мир", start=0, end=3, stressed_indices=(1,)).stressed_index == 1
+    assert StressedWord(text="на", start=0, end=2, stressed_indices=()).stressed_index is None
+    assert StressedWord("на", 0, 2).stressed_index is None
 
 
-@pytest.mark.parametrize("index, indices", [(1, (2,)), (None, (2,)), (2, (7, 13))])
-def test_stressed_word_rejects_contradictory_indices(index, indices):
-    with pytest.raises(ValueError, match="stressed_index"):
-        StressedWord("Қазақстан-Ресей", 0, 15, index, False, indices)
-
-
-def test_stressed_word_replace_keeps_indices_consistent():
+def test_stressed_word_index_is_not_a_field():
+    with pytest.raises(TypeError):
+        StressedWord(text="мир", start=0, end=3, stressed_index=1)
     (compound,) = analyze("Татарстан-Россия", "tt").words
-    with pytest.raises(ValueError):
-        dataclasses.replace(compound, stressed_index=14)
-    with pytest.raises(ValueError):
-        dataclasses.replace(StressedWord("Қазақстан", 0, 9, 7), stressed_index=None)
-    cleared = dataclasses.replace(compound, stressed_index=None, stressed_indices=())
+    cleared = dataclasses.replace(compound, stressed_indices=())
     assert (cleared.stressed_index, cleared.stressed_indices) == (None, ())
-
-
-#: ``pickle.dumps(StressedWord("Қазақстан", 0, 9, 7), protocol=2)`` made by
-#: a stressonnx version whose StressedWord had no ``stressed_indices``.
-_PICKLE_WITHOUT_STRESSED_INDICES = (
-    b"\x80\x02cstressonnx.pipeline\nStressedWord\nq\x00)\x81q\x01}q\x02(X\x04"
-    b"\x00\x00\x00textq\x03X\x12\x00\x00\x00\xd2\x9a\xd0\xb0\xd0\xb7\xd0\xb0"
-    b"\xd2\x9b\xd1\x81\xd1\x82\xd0\xb0\xd0\xbdq\x04X\x05\x00\x00\x00startq\x05"
-    b"K\x00X\x03\x00\x00\x00endq\x06K\tX\x0e\x00\x00\x00stressed_indexq\x07K\x07"
-    b"X\x0b\x00\x00\x00yo_restoredq\x08\x89ub."
-)
-
-
-def test_stressed_word_unpickles_state_without_stressed_indices():
-    w = pickle.loads(_PICKLE_WITHOUT_STRESSED_INDICES)
-    assert w.stressed_indices == (7,)
-    assert w == StressedWord("Қазақстан", 0, 9, 7)
 
 
 def test_stressed_word_pickle_round_trip():

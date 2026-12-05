@@ -10,7 +10,7 @@ import pytest
 from stressonnx import (
     DEFAULT_MODEL,
     RUACCENT_LANGS,
-    MAIN_LANGS,
+    SILERO_LANGS,
     SIMPLE_LANGS,
     STRESS_TOKEN,
     stress,
@@ -192,7 +192,7 @@ def test_full_default_model_mapping():
 
 def test_lang_sets_are_consistent():
     assert RUACCENT_LANGS == {"ru"}
-    assert MAIN_LANGS == {"ru", "uk", "be"}
+    assert SILERO_LANGS == {"ru", "uk", "be"}
     assert {"be", "ru", "uk"} <= SIMPLE_LANGS
     assert {"bg", "mk", "sl", "lv"} <= SIMPLE_LANGS
     assert len(SIMPLE_LANGS) == 26

@@ -146,9 +146,6 @@ class StressRnnStressor(MarkingModel):
         )
         self._input_name = self._sess.get_inputs()[0].name
 
-    # ------------------------------------------------------------------
-    # Words for the model
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _words_with_context(text: str) -> list:
@@ -223,7 +220,6 @@ class StressRnnStressor(MarkingModel):
                 results[slot] = (word, idx)
         return [r for r in results if r is not None]
 
-    # ------------------------------------------------------------------
     # Public contract
     def _composed_mark_offsets(self, text: str) -> tuple[list, list]:
         self._ensure_loaded()

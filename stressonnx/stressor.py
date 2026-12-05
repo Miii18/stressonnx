@@ -2,7 +2,7 @@
 from stressonnx.backends import (
     KubatabaStressor,
     RuAccentStressor,
-    _SileroStressor,
+    SileroStressor,
     SimpleStressor,
     StressRnnStressor,
     UkAccentorStressor,
@@ -17,40 +17,13 @@ def make_stressor(
     lang: str | None = None,
     cache_dir: str | None = None,
 ):
-    """Factory: return the appropriate stressor instance for *model* and *lang*.
+    """Return the backend for *model* and *lang*, a callable ``(str) -> str``.
 
-    Parameters
-    ----------
-    model:
-        Model-id string, a key of :data:`MODEL_REGISTRY`: ``"ruaccent"``,
-        ``"ruaccent-int8"``, ``"ruaccent-big-poetry"``, ``"ruaccent-silero"``,
-        ``"ruaccent-silero-int8"``, ``"silero"``, ``"simple"``, ``"kubataba"``,
-        ``"stressrnn"`` or ``"uk-accentor"``.
-        When *None*, the default model for *lang* is used (see
-        :data:`DEFAULT_MODEL`).
-    lang:
-        Language tag (e.g. ``"ru"``, ``"uk"``, ``"kk"``).  Required when
-        *model* is *None* so the default can be looked up.  Optional when
-        *model* is given and the model supports only one language, but
-        **required** when the model covers multiple languages (``"silero"``
-        covers both ``"uk"`` and ``"be"``).
-    cache_dir:
-        Override the HF download cache directory.
-
-    Returns
-    -------
-    Callable ``(str) -> str``
-        A stressor instance ready to be called with a text string.
-
-    Raises
-    ------
-    UnsupportedLanguageError
-        If *lang* is unknown, or *model* does not serve it (``.model`` names
-        the model).  Also a :class:`ValueError`.
-    UnknownModelError
-        If *model* is not in :data:`MODEL_REGISTRY`.  Also a :class:`ValueError`.
-    ValueError
-        If neither *model* nor *lang* pins the language.
+    *model* is a key of :data:`MODEL_REGISTRY`; ``None`` takes the default
+    model of *lang*.  *lang* is required when *model* is ``None`` or serves
+    more than one language.  Raises :class:`UnknownModelError`,
+    :class:`UnsupportedLanguageError` (both also :class:`ValueError`), or
+    :class:`ValueError` when neither argument fixes the language.
     """
     if lang is not None:
         lang = resolve_lang(lang, ALL_LANGS)
@@ -66,8 +39,6 @@ def make_stressor(
     if entry is None:
         raise UnknownModelError(model, MODEL_REGISTRY)
 
-    # One validation for every family: a given lang must be one the model
-    # serves, and multi-language families cannot infer the language.
     if lang is not None and lang not in entry.langs:
         raise UnsupportedLanguageError(lang, entry.langs, model=model)
     if lang is None and len(entry.langs) > 1:
@@ -80,7 +51,7 @@ def make_stressor(
         return RuAccentStressor(cache_dir=cache_dir, omograph=entry.variant, fill=entry.fill,
                                 precision=entry.precision)
     if entry.family == "silero":
-        return _SileroStressor(lang=lang, cache_dir=cache_dir)
+        return SileroStressor(lang=lang, cache_dir=cache_dir)
     if entry.family == "simple":
         return SimpleStressor(lang=lang, cache_dir=cache_dir)
     if entry.family == "stressrnn":

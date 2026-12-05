@@ -16,7 +16,6 @@ import unicodedata
 import pytest
 
 from stressonnx import STRESS_TOKEN, analyze, stress, to_plus_notation
-from stressonnx.pipeline import _align_marks
 
 
 def nfd(s):
@@ -106,15 +105,6 @@ def test_latin_word_with_acute_letter_is_stressed():
     assert stress(nfd("Gdańsk"), "az-Latn") == nfd("Gda" + STRESS_TOKEN + "ńsk")
 
 
-@pytest.mark.parametrize("original,marked,marks", [
-    (nfd("Gdańsk"), nfd("Gdańsk"), []),
-    (nfd("Gdańsk"), "Gda" + STRESS_TOKEN + nfd("ńsk"), [2]),
-    (nfd("куќа"), "ку" + STRESS_TOKEN + nfd("ќа"), [1]),
-])
-def test_align_marks_skips_acute_letters(original, marked, marks):
-    assert _align_marks(original, marked) == (marks, [])
-
-
 @pytest.mark.parametrize("lang", ["ru", "uk"])
 def test_silero_word_with_acute_letter_is_stressed(lang):
     out = stress("Ќирил", lang, model="silero")
@@ -152,9 +142,3 @@ def test_plus_notation_moves_syllabic_r_stress(text, plus):
 
 def test_mk_cyrillic_syllabic_r_acute_is_stress():
     assert stress("ср́це", "mk") == "ср́це"
-
-
-def test_align_marks_stress_after_another_combining_mark():
-    # ё in NFD is е + U+0308; the stress mark follows the diaeresis and
-    # belongs to the base letter е at offset 0
-    assert _align_marks("ёж", "ё" + STRESS_TOKEN + "ж") == ([0], [])

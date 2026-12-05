@@ -11,9 +11,6 @@ from typing import Protocol, runtime_checkable
 
 from stressonnx.langs import resolve_lang
 
-# ---------------------------------------------------------------------------
-# Public data model
-# ---------------------------------------------------------------------------
 
 class Script(str, Enum):
     """Writing system / input script of the text.
@@ -100,18 +97,20 @@ class ModelEntry:
 
 @runtime_checkable
 class StressorBackend(Protocol):
-    """Protocol satisfied by all stressor backend classes.
+    """The interface of every backend class.
 
-    Every backend must be callable: ``backend(text: str) -> str``, returning
-    text with combining-acute stress marks (U+0301) inserted.
+    ``mark_offsets(text)`` gives ``(marks, yo)``: offsets in *text* of the
+    stressed characters and of each е that becomes ё.  ``render`` writes
+    them as U+0301 marks; ``backend(text)`` does both.
     """
 
     def __call__(self, text: str) -> str: ...
 
+    def mark_offsets(self, text: str) -> tuple[list, list]: ...
 
-# ---------------------------------------------------------------------------
-# HF repo that hosts all per-language runtime artefacts
-# ---------------------------------------------------------------------------
+    def render(self, text: str, marks: list, yo: list) -> str: ...
+
+
 HF_REPO_ID = "TigreGotico/stressonnx-models"
 
 #: Pinned commit of the model repository.  Every file of every bundle is
@@ -120,8 +119,8 @@ HF_REPO_ID = "TigreGotico/stressonnx-models"
 #: models are uploaded (see export/ADDING_A_LANGUAGE.md).
 HF_REPO_REVISION = "cb1594ddf81928e678a3a7ee7a22415e6e3a218f"
 
-# Files for main_accentor family
-_MAIN_FILES = [
+# Files of the silero family
+_SILERO_FILES = [
     "accentor.onnx",
     "embedding.npy",
     "ngram_dict.txt.gz",
@@ -129,17 +128,17 @@ _MAIN_FILES = [
     "meta.json",
 ]
 
-#: Dictionary layer of a main_accentor bundle whose meta.json declares a
+#: Dictionary layer of a silero bundle whose meta.json declares a
 #: ``dictionary_source``: one ``word<TAB>vowel ordinal`` line per form,
 #: consulted before the exceptions table and the model
 _DICTIONARY_FILE = "dictionary.txt.gz"
 
-#: Homograph layer of a main_accentor bundle whose meta.json declares a
+#: Homograph layer of a silero bundle whose meta.json declares a
 #: ``homograph_source``: grammar rules and a frequency prior over the
 #: spellings the dictionary source lists with several stresses
 _HOMOGRAPH_FILE = "homographs.json.gz"
 
-# Extra files of a main_accentor bundle whose meta.json declares a
+# Extra files of a silero bundle whose meta.json declares a
 # ``homosolver`` (ru)
 _HOMOSOLVER_FILES = [
     "homosolver.onnx",
@@ -184,9 +183,6 @@ _KUBATABA_FILES = [
     "vocab.json",
 ]
 
-# ---------------------------------------------------------------------------
-# Language routing tables — built from stressonnx/languages/*.json
-# ---------------------------------------------------------------------------
 from stressonnx.langs import load_languages
 
 LANGUAGES = load_languages()
@@ -194,8 +190,8 @@ LANGUAGES = load_languages()
 #: Languages backed by the RUAccent homograph-aware pipeline.
 RUACCENT_LANGS = {t for t, spec in LANGUAGES.items() if "ruaccent" in spec["hf"]}
 
-#: Languages backed by the neural ONNX pipeline (main_accentor).
-MAIN_LANGS = {t for t, spec in LANGUAGES.items() if "silero" in spec["hf"]}
+#: Languages backed by the silero family.
+SILERO_LANGS = {t for t, spec in LANGUAGES.items() if "silero" in spec["hf"]}
 
 #: Languages backed by the StressRNN character BiLSTM.
 STRESSRNN_LANGS = {t for t, spec in LANGUAGES.items() if "stressrnn" in spec["hf"]}
@@ -206,16 +202,13 @@ UK_ACCENTOR_LANGS = {t for t, spec in LANGUAGES.items() if "uk_accentor" in spec
 #: Languages backed by vocabulary + rules (simple_accentor) — every language.
 SIMPLE_LANGS = {t for t, spec in LANGUAGES.items() if "simple" in spec["hf"]}
 
-ALL_LANGS = RUACCENT_LANGS | MAIN_LANGS | SIMPLE_LANGS
+ALL_LANGS = RUACCENT_LANGS | SILERO_LANGS | SIMPLE_LANGS
 
 
 def hf_dir(lang: str, family: str) -> str:
     """HF subdirectory holding *family*'s artefacts for canonical *lang*."""
     return LANGUAGES[lang]["hf"][family]
 
-# ---------------------------------------------------------------------------
-# Script routing
-# ---------------------------------------------------------------------------
 
 #: Canonical mapping: language tag → :class:`Script`.
 #: Used by :func:`lang_to_script` and to populate :attr:`ModelEntry.input_scripts`.
@@ -225,31 +218,8 @@ LANG_SCRIPT: dict[str, Script] = {
 
 
 def lang_to_script(lang: str) -> Script:
-    """Return the :class:`Script` for a supported language tag.
+    """The :class:`Script` of *lang*; a tag not in :data:`LANG_SCRIPT` raises :class:`ValueError`.
 
-    Parameters
-    ----------
-    lang:
-        A language tag from :data:`ALL_LANGS` (e.g. ``"ru"``, ``"az-Latn"``).
-
-    Returns
-    -------
-    Script
-        The writing system used by *lang*.
-
-    Raises
-    ------
-    ValueError
-        If *lang* is not in :data:`LANG_SCRIPT`.
-
-    Examples
-    --------
-    ::
-
-        >>> lang_to_script("ru")
-        <Script.CYRILLIC: 'cyrillic'>
-        >>> lang_to_script("ka")
-        <Script.GEORGIAN: 'georgian'>
         >>> lang_to_script("az-Latn")
         <Script.LATIN: 'latin'>
     """
@@ -260,9 +230,6 @@ def lang_to_script(lang: str) -> Script:
 _CYRILLIC_ONLY = frozenset({Script.CYRILLIC})
 _ALL_SCRIPTS = frozenset({Script.CYRILLIC, Script.LATIN, Script.ARMENIAN, Script.GEORGIAN})
 
-# ---------------------------------------------------------------------------
-# Model registry
-# ---------------------------------------------------------------------------
 
 #: Registry mapping model-id → :class:`ModelEntry`.
 MODEL_REGISTRY: dict[str, ModelEntry] = {
@@ -331,7 +298,7 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
         precision="int8",
     ),
     "silero": ModelEntry(
-        langs=frozenset(MAIN_LANGS),
+        langs=frozenset(SILERO_LANGS),
         family="silero",
         hf_subdir=None,  # per-language: <lang>/
         description=(
@@ -398,11 +365,11 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
 #: opt-in only: it never wins a default, a ``prefer=`` strategy or the
 #: fallback chain.
 DEFAULT_MODEL: dict = {}
-# Build defaults: RUACCENT_LANGS → ruaccent-silero, MAIN_LANGS → silero,
+# Build defaults: RUACCENT_LANGS → ruaccent-silero, SILERO_LANGS → silero,
 # SIMPLE_LANGS → simple (do not overwrite a higher-priority entry).
 for _lang in RUACCENT_LANGS:
     DEFAULT_MODEL[_lang] = "ruaccent-silero"
-for _lang in MAIN_LANGS:
+for _lang in SILERO_LANGS:
     if _lang not in DEFAULT_MODEL:
         DEFAULT_MODEL[_lang] = "silero"
 for _lang in SIMPLE_LANGS:

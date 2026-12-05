@@ -67,7 +67,7 @@ def test_download_errors_name_the_model_id(monkeypatch, model_id):
         raise RuntimeError("stop after the first download")
 
     monkeypatch.setattr(backend, "_download_files", fake)
-    monkeypatch.setattr(silero_backend._SileroStressor, "_ensure_loaded", lambda self: None)
+    monkeypatch.setattr(silero_backend.SileroStressor, "_ensure_loaded", lambda self: None)
     with pytest.raises(RuntimeError):
         make_stressor(model=model_id, lang="ru")._load()
     assert named == [model_id]

@@ -13,7 +13,7 @@ from huggingface_hub import HfApi
 
 from stressonnx.backends.ruaccent import _RUACCENT_FILES
 from stressonnx.registry import (
-    _DICTIONARY_FILE, _HOMOGRAPH_FILE, _HOMOSOLVER_FILES, _MAIN_FILES, _SIMPLE_FILES,
+    _DICTIONARY_FILE, _HOMOGRAPH_FILE, _HOMOSOLVER_FILES, _SILERO_FILES, _SIMPLE_FILES,
     _SKIP_FILES, HF_REPO_ID, HF_REPO_REVISION, LANGUAGES,
 )
 
@@ -21,7 +21,7 @@ from stressonnx.registry import (
 #: optional layers only where they exist; ruaccent is the fp32 turbo model.
 FILES = {
     "simple": _SIMPLE_FILES,
-    "silero": _MAIN_FILES + [_DICTIONARY_FILE, _HOMOGRAPH_FILE] + _HOMOSOLVER_FILES + _SKIP_FILES,
+    "silero": _SILERO_FILES + [_DICTIONARY_FILE, _HOMOGRAPH_FILE] + _HOMOSOLVER_FILES + _SKIP_FILES,
     "ruaccent": _RUACCENT_FILES + ["nn_omograph/model.onnx", "nn_omograph/tokenizer.json",
                                    "nn_stress_usage/model.onnx"],
 }

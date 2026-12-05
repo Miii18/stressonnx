@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from stressonnx.backends.silero import _SileroStressor
+from stressonnx.backends.silero import SileroStressor
 
 CACHE_DIR = os.environ.get("STRESSONNX_TEST_CACHE_DIR")
 SCRIPT = Path(__file__).resolve().parents[1] / "export" / "build_be_grammardb_vocab.py"
@@ -22,7 +22,7 @@ def build():
 
 @pytest.fixture(scope="module")
 def stressor():
-    s = _SileroStressor("be", cache_dir=CACHE_DIR)
+    s = SileroStressor("be", cache_dir=CACHE_DIR)
     s._ensure_loaded()
     return s
 
