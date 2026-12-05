@@ -10,6 +10,7 @@ Beyond the marked-string API, :meth:`StressPipeline.analyze` returns
 untouched* input — no parsing marks back out of a mutated string.
 """
 import difflib
+from bisect import bisect_left
 import logging
 import threading
 import time
@@ -122,6 +123,23 @@ class StressResult:
     @property
     def text(self) -> str:
         return self.marked
+
+
+def _input_mark_offsets(text: str) -> list[int]:
+    """Offsets of the vowels that *text* marks with U+0301 or with a ``+`` before them."""
+    offsets = []
+    base = -1
+    for i, ch in enumerate(text):
+        if ch == STRESS_TOKEN:
+            if base >= 0 and is_stress_base(text[base]):
+                offsets.append(base)
+        elif not unicodedata.combining(ch):
+            if is_stress_base(ch) and (
+                unicodedata.normalize("NFD", ch)[1:] == STRESS_TOKEN or (base >= 0 and text[base] == "+")
+            ):
+                offsets.append(i)
+            base = i
+    return offsets
 
 
 def _align_marks(original: str, marked: str):
@@ -292,6 +310,8 @@ class StressPipeline:
                      notation: str = "diacritic", fallback: bool = False,
                      prefer: str | None = None) -> list:
         """Stress a sequence of texts with one backend resolution."""
+        if isinstance(texts, str):
+            raise TypeError("texts must be a list of strings, not a str")
         return [
             self.stress(t, lang, model=model, notation=notation,
                         fallback=fallback, prefer=prefer)
@@ -318,7 +338,9 @@ class StressPipeline:
         mark_offsets, yo_offsets, marked = self._execute(
             text, lang, model, fallback, prefer, runner
         )
-        mark_set, yo_set = set(mark_offsets), set(yo_offsets)
+        # backends skip a word that the input already marks
+        marks = sorted(set(mark_offsets) | set(_input_mark_offsets(text)))
+        yo = sorted(yo_offsets)
 
         words = []
         pos = 0
@@ -326,11 +348,12 @@ class StressPipeline:
             start = text.index(token, pos)
             end = start + len(token)
             pos = end
-            stressed = tuple(sorted(o - start for o in mark_offsets if start <= o < end))
+            lo, hi = bisect_left(marks, start), bisect_left(marks, end)
+            stressed = tuple(o - start for o in marks[lo:hi])
             words.append(StressedWord(
                 text=token, start=start, end=end,
                 stressed_index=stressed[0] if stressed else None,
-                yo_restored=any(start <= o < end for o in yo_set),
+                yo_restored=bisect_left(yo, start) < bisect_left(yo, end),
                 stressed_indices=stressed,
             ))
         return StressResult(original=text, marked=marked, words=tuple(words))

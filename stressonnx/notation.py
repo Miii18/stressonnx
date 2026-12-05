@@ -25,7 +25,7 @@ def is_stress_base(ch: str) -> bool:
 
 def has_stress_mark(text: str) -> bool:
     """True when *text* carries a U+0301 on a vowel or a syllabic r, composed
-    or not.
+    or not, or a ``+`` before one (see :func:`to_plus_notation`).
 
     ``"во́да"``, ``"dünyá"`` and ``"vŕh"`` are stressed; ``"куќа"`` and
     ``"Gdańsk"`` are not — their acute belongs to a consonant letter.
@@ -33,6 +33,8 @@ def has_stress_mark(text: str) -> bool:
     base = ""
     for ch in unicodedata.normalize("NFD", text):
         if not unicodedata.combining(ch):
+            if base == "+" and is_stress_base(ch):
+                return True
             base = ch
         elif ch == STRESS_TOKEN and is_stress_base(base):
             return True

@@ -121,3 +121,9 @@ def test_wiktionary_builder_keeps_uk_apostrophe_words(tmp_path, title, canonical
     vocab, total = build_wiktionary_vocab.build("ukr_simple", str(jsonl))
     # ordinal 0: the first vowel, я
     assert (vocab, total) == ({"м’ясо": 0}, 1)
+
+
+def test_plus_mark_in_the_input_is_kept():
+    from stressonnx import stress
+    assert stress("мол+око", "ru", model="simple") == "мол+око"
+    assert stress("мол+око вода", "ru", model="simple") == "мол+око вода́"

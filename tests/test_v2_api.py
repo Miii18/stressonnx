@@ -134,3 +134,31 @@ def test_stressed_word_pickle_round_trip():
         restored = pickle.loads(pickle.dumps(compound, protocol=protocol))
         assert restored == compound
         assert restored.stressed_indices == (7, 14)
+
+
+def test_analyze_reports_a_mark_from_the_input():
+    words = analyze("молоко́ вода", "ru", model="simple").words
+    assert words[0].stressed_indices == (5,)
+    assert words[1].stressed_indices == (3,)
+
+
+def test_analyze_reports_a_plus_mark_from_the_input():
+    words = analyze("мол+око вода", "ru", model="simple").words
+    assert words[0].stressed_indices == (4,)
+    assert words[1].stressed_indices == (3,)
+
+
+def test_analyze_time_is_linear_in_the_text_length():
+    import time
+    text = ("молоко вода " * 9000)[:100_000]
+    t0 = time.perf_counter()
+    stress(text, "ru", model="simple")
+    t1 = time.perf_counter()
+    analyze(text, "ru", model="simple")
+    t2 = time.perf_counter()
+    assert t2 - t1 < 5 * (t1 - t0)
+
+
+def test_stress_batch_rejects_a_str():
+    with pytest.raises(TypeError, match="texts must be a list of strings, not a str"):
+        stress_batch("вода", "bg", model="simple")
