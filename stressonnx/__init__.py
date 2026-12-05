@@ -130,7 +130,8 @@ def stress(
       ``"ruaccent-silero-int8"``, ``"silero"``, ``"simple"``) — default:
       the best model for *lang*.
     - ``prefer``: capability strategy instead of a model id — ``"best"``
-      (quality), ``"fast"`` (latency), ``"smallest"`` (footprint).
+      (quality), ``"fast"`` (latency), ``"smallest"`` (download size).
+      Passing it together with ``model`` raises :class:`ValueError`.
     - ``notation``: ``"diacritic"`` (combining acute after the vowel) or
       ``"plus"``; unknown values raise :class:`ValueError`.
     - ``fallback``: walk down the quality chain on
