@@ -156,7 +156,8 @@ Every backend applies the same rule: a word that has a stress mark (U+0301
 after a vowel, or `+` before a vowel) comes back unchanged, and the model
 adds no mark to it. `ruaccent`, `kubataba` and `uk-accentor` read the text
 without its marks, then drop their own marks on a marked word. In a
-second call on the output, each word that has a mark stays the same. See
+second call on the output, each word that has a mark stays the same. Each
+hyphen part counts as a word: `се́веро-западный` gives `се́веро-за́падный`. See
 [Marks in the input](contracts.md#marks-in-the-input).
 
 ---

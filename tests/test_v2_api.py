@@ -136,6 +136,20 @@ def test_analyze_time_is_linear_in_the_text_length():
     assert t2 - t1 < 5 * (t1 - t0)
 
 
+def test_stress_time_is_linear_in_the_length_of_marked_text():
+    import time
+    unit = "молоко вода дом кот рука нога окно стол река " "го́род "
+
+    def seconds(n):
+        text = unit * n
+        t0 = time.perf_counter()
+        stress(text, "ru", model="simple")
+        return time.perf_counter() - t0
+
+    seconds(10)
+    assert seconds(4000) < 20 * seconds(400)
+
+
 def test_stress_batch_rejects_a_str():
     with pytest.raises(TypeError, match="texts must be a list of strings, not a str"):
         stress_batch("вода", "bg", model="simple")

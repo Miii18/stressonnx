@@ -1,9 +1,13 @@
 """Stress-mark notation: token, insertion, and format conversions."""
 import unicodedata
 
+import re
+
 from stressonnx._common import _RE_SPLIT, SCRIPT_VOWELS
 from stressonnx.download import LOG
 from stressonnx.registry import StressNotation
+
+_RE_HYPHEN_SPLIT = re.compile(_RE_SPLIT.pattern[:-3] + "-]+)")
 
 STRESS_TOKEN = "́"  # combining acute accent — placed AFTER the stressed vowel
 
@@ -45,18 +49,21 @@ def drop_marked_words(text: str, offsets: list) -> list:
     """*offsets* without those in a word of *text* that has a stress mark.
 
     A word is a run of characters between the boundaries of the shared
-    tokenizer; its hyphen parts count as one word.  Every backend passes its
-    offsets through this, so a marked word comes back as the input wrote it.
+    tokenizer, cut again at each hyphen: a mark on one hyphen part keeps only
+    that part as written.  Every backend passes its offsets through this, so a
+    marked word comes back as the input wrote it.
     """
-    marked = []
+    marked = None
     pos = 0
-    for word in _RE_SPLIT.split(text):
+    for word in _RE_HYPHEN_SPLIT.split(text):
         if has_stress_mark(word):
-            marked.append(range(pos, pos + len(word)))
+            if marked is None:
+                marked = bytearray(len(text))
+            marked[pos:pos + len(word)] = b"\x01" * len(word)
         pos += len(word)
-    if not marked:
+    if marked is None:
         return offsets
-    return [o for o in offsets if not any(o in r for r in marked)]
+    return [o for o in offsets if not marked[o]]
 
 
 def _insert_stress(raw_word: str, idx: int, vowels: str | None = None) -> str:
@@ -158,21 +165,20 @@ def in_form_of(original: str, result: str) -> str:
 def render_marks(text: str, mark_offsets, yo_offsets=()) -> str:
     """Render stress marks (and е→ё substitutions) onto *text* by offset.
 
-    Offsets index *text* itself; the combining acute is inserted after each
-    marked character and the combining marks that follow it, back to front
-    so earlier offsets stay valid.  This is the single place span-native
+    Offsets index *text* itself; the combining acute goes after each marked
+    character and the combining marks that follow it.  This is the single place span-native
     backends turn positions into a string.
     """
     chars = list(text)
     for o in yo_offsets:
         if 0 <= o < len(chars) and chars[o] in "еЕ":
             chars[o] = "ё" if chars[o] == "е" else "Ё"
-    for o in sorted(mark_offsets, reverse=True):
+    for o in mark_offsets:
         if 0 <= o < len(chars):
             end = o + 1
             while end < len(chars) and unicodedata.combining(chars[end]):
                 end += 1
-            chars.insert(end, STRESS_TOKEN)
+            chars[end - 1] += STRESS_TOKEN
     return "".join(chars)
 
 

@@ -146,7 +146,7 @@ def test_stressor_notation_enum():
     assert "+" in result
 
 
-def test_drop_marked_words_drops_every_offset_of_a_marked_hyphen_word():
+def test_drop_marked_words_drops_only_the_offsets_of_the_marked_hyphen_part():
     from stressonnx.notation import drop_marked_words
     text = "Нью́-Йорк и дом"
-    assert drop_marked_words(text, [1, 6, 10, 13]) == [10, 13]
+    assert drop_marked_words(text, [1, 6, 10, 13]) == [6, 10, 13]

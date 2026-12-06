@@ -54,6 +54,16 @@ def test_acute_input_mark_leaves_the_word_unchanged(model):
     assert stress("за́мок", "ru", model=model) == "за́мок"
 
 
+@pytest.mark.parametrize("model", ["simple", "silero", "ruaccent"])
+def test_a_mark_on_one_hyphen_part_keeps_that_part_and_stresses_the_other(model):
+    assert stress("се́веро-западный", "ru", model=model) == "се́веро-за́падный"
+
+
+@pytest.mark.parametrize("model", ["simple", "silero", "ruaccent"])
+def test_a_marked_clitic_compound_stays_unchanged(model):
+    assert stress("кто́-нибудь", "ru", model=model) == "кто́-нибудь"
+
+
 @pytest.mark.parametrize("model", ["simple", "silero", "ruaccent", "kubataba"])
 def test_plus_input_mark_leaves_the_word_unchanged(model):
     assert stress("зам+ок", "ru", model=model) == "зам+ок"
