@@ -150,3 +150,9 @@ def test_drop_marked_words_drops_only_the_offsets_of_the_marked_hyphen_part():
     from stressonnx.notation import drop_marked_words
     text = "Нью́-Йорк и дом"
     assert drop_marked_words(text, [1, 6, 10, 13]) == [6, 10, 13]
+
+
+def test_render_marks_takes_offsets_in_any_order():
+    from stressonnx.notation import render_marks
+    assert render_marks("ab", [1, 0]) == "áb́"
+    assert render_marks("ab", [0, 1]) == "áb́"

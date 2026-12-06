@@ -176,7 +176,7 @@ def render_marks(text: str, mark_offsets, yo_offsets=()) -> str:
     for o in mark_offsets:
         if 0 <= o < len(chars):
             end = o + 1
-            while end < len(chars) and unicodedata.combining(chars[end]):
+            while end < len(text) and unicodedata.combining(text[end]):
                 end += 1
             chars[end - 1] += STRESS_TOKEN
     return "".join(chars)
