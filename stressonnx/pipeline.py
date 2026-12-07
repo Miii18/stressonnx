@@ -272,8 +272,8 @@ class StressPipeline:
         caller passed it.
         """
         def runner(backend, t):
-            marks, yo = backend.sourced_mark_offsets(t)
-            return marks, yo, backend.render(t, list(marks), yo)
+            marks, yo = backend.mark_offsets(t)
+            return marks, yo, backend.render(t, marks, yo)
 
         sources, yo_offsets, marked = self._execute(
             text, lang, model, fallback, prefer, runner

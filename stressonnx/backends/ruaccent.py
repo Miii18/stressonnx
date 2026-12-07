@@ -645,7 +645,7 @@ class RuAccentStressor(MarkingModel):
         return marks, yo
 
 
-    def sourced_mark_offsets(self, text: str) -> tuple[dict, list]:
+    def mark_offsets(self, text: str) -> tuple[dict, list]:
         """Offsets in *text* of the stressed characters, each mapped to its source, and of each е that becomes ё.
 
         The models read *text* the way upstream RUAccent feeds them: composed
@@ -679,7 +679,7 @@ class RuAccentStressor(MarkingModel):
         (``чуть-чу́ть``, ``Нью-Йо́рк``, ``и́з-за``).  A secondary stress
         (``нау̀чно-техни́ческий``) is not written.
         """
-        silero_marks = self._silero.sourced_mark_offsets(base)[0]
+        silero_marks = self._silero.mark_offsets(base)[0]
         fill = {}
         for m in _FILL_UNIT_RE.finditer(norm):
             if self._count_vowels(m.group()) < 2:

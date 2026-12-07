@@ -95,22 +95,15 @@ class MarkingModel(LazyModel):
     def __call__(self, sentence: str) -> str:
         return self.render(sentence, *self.mark_offsets(sentence))
 
-    def mark_offsets(self, text: str) -> tuple[list, list]:
-        """Offsets in *text* of the stressed characters and of each е that becomes ё."""
-        marks, yo = self.sourced_mark_offsets(text)
-        return list(marks), yo
-
-    def sourced_mark_offsets(self, text: str) -> tuple[dict, list]:
-        """:meth:`mark_offsets`, with each stress offset mapped to its source.
-
-        ``_composed_mark_offsets`` gives the marks as such a dict on NFC text.
-        """
+    def mark_offsets(self, text: str) -> tuple[dict, list]:
+        """Offsets in *text* of the stressed characters, each mapped to its
+        :data:`~stressonnx.StressSource`, and of each е that becomes ё."""
         nfc, origin = composed(text)
         marks, yo = self._composed_mark_offsets(nfc)
         sources = {origin[o]: source for o, source in marks.items()}
         return ({o: sources[o] for o in drop_marked_words(text, list(sources))},
                 drop_marked_words(text, [origin[o] for o in yo]))
 
-    def render(self, text: str, marks: list, yo: list) -> str:
+    def render(self, text: str, marks: dict, yo: list) -> str:
         """*text* with the marks and ё of :meth:`mark_offsets`."""
         return in_form_of(text, render_marks(text, marks, yo))

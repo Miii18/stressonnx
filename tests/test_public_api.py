@@ -97,7 +97,7 @@ def test_public_names_have_no_underscore():
 ])
 def test_every_backend_has_the_offset_interface(cls):
     assert callable(cls.mark_offsets) and callable(cls.render)
-    assert cls.sourced_mark_offsets is not backends._base.MarkingModel.sourced_mark_offsets \
+    assert cls.mark_offsets is not backends._base.MarkingModel.mark_offsets \
         or hasattr(cls, "_composed_mark_offsets")
 
 
