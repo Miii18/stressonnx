@@ -4,6 +4,7 @@ import os
 import time
 
 from huggingface_hub import hf_hub_download
+from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError
 
 from stressonnx.errors import ModelDownloadError
 from stressonnx.registry import HF_REPO_ID, HF_REPO_REVISION
@@ -43,7 +44,9 @@ def _download_files(hf_subdir: str, filenames: list, cache_dir: str | None = Non
                 revision=HF_REPO_REVISION,
                 local_dir=cache_dir,
             )
-        except Exception as exc:
+        # Programming errors (TypeError …) propagate: they must not start
+        # the fallback chain or a cooldown.
+        except (OSError, HfHubHTTPError, EntryNotFoundError) as exc:
             raise ModelDownloadError(display_id, hf_path, exc,
                                      repo_id=HF_REPO_ID) from exc
     if fetched:

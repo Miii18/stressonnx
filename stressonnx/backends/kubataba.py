@@ -63,16 +63,15 @@ class KubatabaStressor(MarkingModel):
         Hugging Face cache).
     """
 
-    _model_id = "kubataba"
-
-    def __init__(self, cache_dir: str | None = None) -> None:
+    def __init__(self, cache_dir: str | None = None, model_id: str = "kubataba") -> None:
         super().__init__(cache_dir)
+        self._model_id = model_id
         self.lang = "ru"
 
     def _load(self) -> None:
         data = _download_files(
             MODEL_REGISTRY["kubataba"].hf_subdir, _KUBATABA_FILES,
-            self._cache_dir, model_id="kubataba",
+            self._cache_dir, model_id=self._model_id,
         )
         self._enc = ort.InferenceSession(data["encoder.onnx"], providers=["CPUExecutionProvider"])
         self._dec = ort.InferenceSession(data["decoder_step.onnx"], providers=["CPUExecutionProvider"])

@@ -125,15 +125,14 @@ class StressRnnStressor(MarkingModel):
 
     lang = "ru"
 
-    _model_id = "stressrnn"
-
-    def __init__(self, cache_dir: str | None = None, accuracy_threshold: float = 0.75) -> None:
+    def __init__(self, cache_dir: str | None = None, accuracy_threshold: float = 0.75, model_id: str = "stressrnn") -> None:
         super().__init__(cache_dir)
+        self._model_id = model_id
         self.accuracy_threshold = accuracy_threshold
 
     def _load(self) -> None:
         data = _download_files(hf_dir(self.lang, "stressrnn"), _STRESSRNN_FILES,
-                               self._cache_dir, model_id="stressrnn")
+                               self._cache_dir, model_id=self._model_id)
         self._exceptions = _load_exceptions(data["exception_dictionary.txt.gz"])
         # upstream runs the session sequentially on one thread; the graph is
         # small enough that more threads only add contention

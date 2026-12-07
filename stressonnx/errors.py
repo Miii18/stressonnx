@@ -20,6 +20,9 @@ class UnsupportedLanguageError(StressonnxError, ValueError):
                   else f"Model {model!r} does not support language {lang!r}")
         super().__init__(f"{prefix}.  Supported: {self.supported}.")
 
+    def __reduce__(self):
+        return type(self), (self.lang, self.supported, self.model)
+
 
 class UnknownModelError(StressonnxError, ValueError):
     """Raised when a model id, or a model variant of a backend, is unknown.
@@ -34,6 +37,9 @@ class UnknownModelError(StressonnxError, ValueError):
         self.supported = sorted(supported)
         super().__init__(f"Unknown model {model!r}.  Available models: {self.supported}.")
 
+    def __reduce__(self):
+        return type(self), (self.model, self.supported)
+
 
 class ModelDownloadError(StressonnxError):
     """Raised when a model file cannot be fetched from the Hugging Face Hub.
@@ -47,11 +53,16 @@ class ModelDownloadError(StressonnxError):
                  repo_id: str = "the model hub") -> None:
         self.model_id = model_id
         self.hf_path = hf_path
+        self.cause = cause
+        self.repo_id = repo_id
         super().__init__(
             f"Could not fetch {hf_path!r} from {repo_id!r} for model "
             f"{model_id!r} ({cause}).  Check network/HF_HUB_OFFLINE, upload "
             f"the missing file, or select another model via model=."
         )
+
+    def __reduce__(self):
+        return type(self), (self.model_id, self.hf_path, self.cause, self.repo_id)
 
 
 class ModelLoadError(StressonnxError):
@@ -66,6 +77,7 @@ class ModelLoadError(StressonnxError):
 
     def __init__(self, model_id: str, cause: Exception) -> None:
         self.model_id = model_id
+        self.cause = cause
         super().__init__(
             f"Model files for {model_id!r} are present but could not be "
             f"loaded ({cause}).  The files may be corrupt, or an installed "
@@ -73,3 +85,6 @@ class ModelLoadError(StressonnxError):
             f"delete corrupt files and retry, or select another model via "
             f"model=."
         )
+
+    def __reduce__(self):
+        return type(self), (self.model_id, self.cause)

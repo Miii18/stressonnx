@@ -36,7 +36,7 @@ import numpy as np
 import onnxruntime as ort
 
 from stressonnx._common import _encoder
-from stressonnx.backends._base import MarkingModel
+from stressonnx.backends._base import MarkingModel, tokenizer_from_file
 from stressonnx.download import _download_files
 from stressonnx.notation import STRESS_TOKEN
 from stressonnx.registry import _UK_ACCENTOR_FILES, LANGUAGES, hf_dir
@@ -113,17 +113,15 @@ class UkAccentorStressor(MarkingModel):
 
     lang = "uk"
 
-    _model_id = "uk-accentor"
-
-    def __init__(self, cache_dir: str | None = None) -> None:
+    def __init__(self, cache_dir: str | None = None, model_id: str = "uk-accentor") -> None:
         super().__init__(cache_dir)
+        self._model_id = model_id
 
     def _load(self) -> None:
-        from tokenizers import Tokenizer
 
         data = _download_files(hf_dir(self.lang, "uk_accentor"), _UK_ACCENTOR_FILES,
-                               self._cache_dir, model_id="uk-accentor")
-        self._tokenizer = _encoder(Tokenizer.from_file(data["tokenizer.json"]))
+                               self._cache_dir, model_id=self._model_id)
+        self._tokenizer = _encoder(tokenizer_from_file(data["tokenizer.json"]))
         with open(data["tokenizer.json"], encoding="utf-8") as fh:
             self._tokenizer_pieces = [piece for piece, _ in json.load(fh)["model"]["vocab"]]
         # decoder rows follow vocab.txt (CTranslate2 order: <blank> first,

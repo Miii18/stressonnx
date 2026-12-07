@@ -49,6 +49,21 @@ a new attempt:
 
 A successful load clears the failure record.
 
+### Errors that start the fallback chain
+
+Only two errors start the fallback chain and the retry delay:
+
+| Error | Cause |
+| :--- | :--- |
+| `ModelDownloadError` | `hf_hub_download` raised a Hugging Face Hub error or an `OSError`: no network, `HF_HUB_OFFLINE=1` with no cached file, a missing file, or a missing repo or revision. |
+| `ModelLoadError` | A model file did not load: `OSError`, `EOFError`, `MemoryError`, `ValueError` (bad JSON or UTF-8, or a bad tokenizer file), `KeyError` (a JSON file without a needed key), `zlib.error`, or an onnxruntime error (bad ONNX graph). |
+
+The original exception is in `__cause__`. All other errors go to the
+caller unchanged, with no fallback and no retry delay. Examples are an
+`ImportError` for a missing dependency and a `TypeError` for an incorrect
+call. Each error names the `MODEL_REGISTRY` key of the model that the
+caller selected, and each stressonnx error survives `pickle` and `copy`.
+
 **Supply-chain pinning:** model files come from a commit-pinned revision of
 the HF repo (`HF_REPO_REVISION` in `stressonnx/registry.py`), so releases are
 reproducible and upstream changes never reach users implicitly.
