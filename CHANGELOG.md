@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a86](https://github.com/TigreGotico/stressonnx/tree/0.0.3a86) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a85...0.0.3a86)
+
+**Merged pull requests:**
+
+- fix: only download and load failures start the fallback chain [\#213](https://github.com/TigreGotico/stressonnx/pull/213) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a85](https://github.com/TigreGotico/stressonnx/tree/0.0.3a85) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a84...0.0.3a85)
@@ -372,10 +380,6 @@
 ## [0.0.3a38](https://github.com/TigreGotico/stressonnx/tree/0.0.3a38) (2026-11-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a36...0.0.3a38)
-
-**Merged pull requests:**
-
-- docs: regenerate the benchmark scoreboard at 3b72dff [\#87](https://github.com/TigreGotico/stressonnx/pull/87) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a36](https://github.com/TigreGotico/stressonnx/tree/0.0.3a36) (2026-11-06)
 
