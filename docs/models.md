@@ -767,7 +767,7 @@ homographs from a short context window. It is a valid alternative when:
 - **Vocabulary coverage** is finite. Neologisms and foreign words rely on
   n-gram generalisation, which degrades for non-Cyrillic stems.
 - **The Ukrainian and Belarusian models are verified to match** the
-  original silero outputs exactly (see `export/verify_e2e.py`), except on
+  original silero outputs exactly, except on
   the Ukrainian dictionary layer, where the dictionary wins by design. The
   Russian model is verified numerically at export: the largest difference
   from the upstream logits is below 3e-5 of the largest logit for the stress

@@ -56,7 +56,6 @@ The output is the combining acute accent (U+0301) after the stressed vowel. The 
 - Most `simple` languages have no human-labelled test set (#98).
 - No model separates a function word from a content word. See [Output contracts](contracts.md).
 - `ruaccent` marks a lone `о` when it is the whole input (#199).
-- `export/verify_e2e.py` does not start (#200).
 - `stressrnn` adds marks to a word that has a `+` mark (#201).
 - The scores come from regression sets. Some sets share a source with the training data of a model (for example, russtress and `stressrnn`), so those scores are optimistic. No set is held out from development.
 

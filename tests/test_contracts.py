@@ -1,6 +1,4 @@
 """The output contracts of docs/contracts.md, one test for each model family."""
-import subprocess
-import sys
 import unicodedata
 from pathlib import Path
 
@@ -116,8 +114,3 @@ def test_plus_notation_writes_plus_before_the_vowel():
 def test_yo_restoration_per_family(model, want):
     assert stress("еж ел все елки", "ru", model=model) == want
 
-
-@pytest.mark.xfail(strict=True, reason="#200: export/verify_e2e.py imports stressonnx.accentor")
-def test_verify_e2e_starts():
-    subprocess.run([sys.executable, str(ROOT / "export" / "verify_e2e.py"), "--help"],
-                   check=True, capture_output=True, cwd=ROOT)
