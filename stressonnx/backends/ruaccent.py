@@ -30,7 +30,7 @@ import numpy as np
 import onnxruntime as ort
 
 from stressonnx._common import _RU_VOWELS, _UNSTRESSED_HYPHEN_CLITICS, _encoder, _softmax
-from stressonnx.backends._base import MarkingModel
+from stressonnx.backends._base import MarkingModel, tokenizer_from_file
 from stressonnx.download import _download_files
 from stressonnx.registry import MODEL_REGISTRY
 from stressonnx.errors import UnknownModelError
@@ -267,8 +267,6 @@ class _Tokenizer:
     """
 
     def __init__(self, path: str) -> None:
-        from tokenizers import Tokenizer
-
         with open(path, encoding="utf-8") as fh:
             spec = json.load(fh)
         model = spec["model"]
@@ -281,11 +279,11 @@ class _Tokenizer:
                 sanitized = os.path.join(tmp, "tokenizer.json")
                 with open(sanitized, "w", encoding="utf-8") as fh:
                     json.dump(spec, fh)
-                tok = Tokenizer.from_file(sanitized)
+                tok = tokenizer_from_file(sanitized)
             tok.truncation = None
             self._tok = _encoder(tok)
         else:
-            self._tok = Tokenizer.from_file(path)
+            self._tok = tokenizer_from_file(path)
             self._tok.no_truncation()
 
         if model["type"] == "WordPiece":
@@ -355,7 +353,7 @@ class RuAccentStressor(MarkingModel):
         omograph: str = "turbo3.1",
         fill: str | None = None,
         precision: str = "fp32",
-        model_id: str = "ruaccent",
+        model_id: str | None = None,
     ) -> None:
         super().__init__(cache_dir)
         if omograph not in OMOGRAPH_MODELS:
@@ -367,7 +365,8 @@ class RuAccentStressor(MarkingModel):
             raise ValueError(f"fill must be one of {sorted(f for f in FILLS if f)} or None, not {fill!r}")
         self._omograph_dir = OMOGRAPH_MODELS[omograph]
         self._fill = fill
-        self._model_id = model_id
+        self._model_id = model_id or (
+            ("ruaccent-silero" if fill else "ruaccent") + ("-int8" if precision == "int8" else ""))
         self._silero = None
 
     def _load(self) -> None:

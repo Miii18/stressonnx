@@ -14,6 +14,7 @@ LOAD_FAILURES = (
     EOFError,  # truncated gzip
     MemoryError,  # transient: heals after the retry delay
     ValueError,  # bad JSON, bad UTF-8
+    KeyError,  # valid JSON without a needed key
     zlib.error,
     _ort_state.InvalidProtobuf,
     _ort_state.InvalidGraph,
@@ -22,6 +23,18 @@ LOAD_FAILURES = (
     _ort_state.RuntimeException,
     _ort_state.InvalidArgument,
 )
+
+
+def tokenizer_from_file(path: str):
+    """``tokenizers.Tokenizer.from_file``; a bad file raises :class:`ValueError`.
+
+    tokenizers 0.x raises a bare ``Exception`` on a bad file.
+    """
+    from tokenizers import Tokenizer
+    try:
+        return Tokenizer.from_file(path)
+    except Exception as exc:
+        raise ValueError(f"cannot read tokenizer {path!r}: {exc}") from exc
 
 
 class LazyModel:

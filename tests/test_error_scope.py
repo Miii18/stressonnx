@@ -16,6 +16,7 @@ from stressonnx import (
     UnknownModelError,
     UnsupportedLanguageError,
 )
+from stressonnx.backends._base import LazyModel
 from stressonnx.backends.ruaccent import RuAccentStressor
 from stressonnx.backends.simple import SimpleStressor
 from stressonnx.pipeline import StressPipeline
@@ -125,3 +126,58 @@ def test_error_roundtrip(err, roundtrip):
             assert getattr(out, attr) == getattr(err, attr)
     if hasattr(err, "cause"):
         assert type(out.cause) is type(err.cause) and str(out.cause) == str(err.cause)
+
+
+class _BareExceptionTokenizer:
+    """tokenizers 0.x: ``from_file`` on a bad file raises a bare ``Exception``."""
+
+    @staticmethod
+    def from_file(path):
+        raise Exception("expected value at line 1 column 1")
+
+
+@pytest.mark.parametrize("version", ["0.23.3", "1.0.0"])
+def test_bad_tokenizer_file_is_load_error(monkeypatch, tmp_path, version):
+    import tokenizers
+
+    from stressonnx.backends import ruaccent
+    path = tmp_path / "tokenizer.json"
+    path.write_text('{"model": {"type": "WordPiece", "vocab": {}}}')
+    monkeypatch.setattr(tokenizers, "Tokenizer", _BareExceptionTokenizer)
+    monkeypatch.setattr(ruaccent, "version", lambda name: version)
+
+    class _Model(LazyModel):
+        _model_id = "ruaccent"
+
+        def _load(self):
+            ruaccent._Tokenizer(str(path))
+
+    with pytest.raises(ModelLoadError) as excinfo:
+        _Model()._ensure_loaded()
+    assert isinstance(excinfo.value.__cause__, ValueError)
+
+
+def test_missing_json_key_is_load_error(tmp_path):
+    from stressonnx.backends import ruaccent
+    path = tmp_path / "tokenizer.json"
+    path.write_text("{}")
+
+    class _Model(LazyModel):
+        _model_id = "ruaccent"
+
+        def _load(self):
+            ruaccent._Tokenizer(str(path))
+
+    with pytest.raises(ModelLoadError) as excinfo:
+        _Model()._ensure_loaded()
+    assert isinstance(excinfo.value.__cause__, KeyError)
+
+
+@pytest.mark.parametrize("fill, precision, expected", [
+    (None, "fp32", "ruaccent"),
+    (None, "int8", "ruaccent-int8"),
+    ("silero", "fp32", "ruaccent-silero"),
+    ("silero", "int8", "ruaccent-silero-int8"),
+])
+def test_direct_ruaccent_keeps_derived_id(fill, precision, expected):
+    assert RuAccentStressor(fill=fill, precision=precision)._model_id == expected
