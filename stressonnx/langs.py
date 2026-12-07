@@ -34,6 +34,12 @@ _ISO_15924 = {
 }
 
 
+@lru_cache(maxsize=32)
+def _lookup(supported: frozenset) -> dict:
+    """Lowercased tag → tag, for each tag of *supported*."""
+    return {tag.lower(): tag for tag in supported}
+
+
 def resolve_lang(lang: str, supported) -> str:
     """The canonical tag of *supported* (a mapping or an iterable) that *lang* names.
 
@@ -54,7 +60,7 @@ def resolve_lang(lang: str, supported) -> str:
     if not isinstance(lang, str):
         raise UnsupportedLanguageError(lang, supported)
 
-    lookup = {tag.lower(): tag for tag in supported}
+    lookup = _lookup(frozenset(supported))
 
     normalized = lang.replace("_", "-")
     parts = normalized.split("-")

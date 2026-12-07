@@ -84,7 +84,7 @@ type it as е, so restoring ё and placing stress are the same problem.
   form of the RUAccent pronunciation dictionary with one reading. **0.871**.
   Homographs have no entry, so `simple` leaves them unmarked (0.000 on the
   russtress homographs; the 0.007 on Wiktionary comes from hyphenated forms
-  such as что́-либо). The vocabulary loads in about 15 s and holds about 510 MB of
+  such as что́-либо). The vocabulary loads in about 4 s and holds about 510 MB of
   memory, with a peak of about 920 MB during the load. There is no guessing on unknown words (rule `none`), because
   Russian stress placement genuinely cannot be predicted from word shape. An unknown word with exactly one ё is stressed
   on it (зелё́ный): ё is almost always stressed, so the mark lands where the
@@ -135,7 +135,7 @@ example sentences, 0.853 on the hand-marked novel Zascienak Malinauka.
 Homographs (spellings GrammarDB lists with several stresses) have no entry,
 so `simple` leaves them unmarked: 0.000 on the two homograph sets. A common
 word keeps its entry when only a proper noun of the same spelling disagrees
-(стары́, not the name Ста́ры). The vocabulary loads in about 6 s and holds
+(стары́, not the name Ста́ры). The vocabulary loads in about 2 s and holds
 about 370 MB of memory, with a peak of about 610 MB during the load.
 Rule `none`: the accentological literature treats Belarusian surface stress
 as lexically governed, so an unknown multi-vowel word is left unmarked

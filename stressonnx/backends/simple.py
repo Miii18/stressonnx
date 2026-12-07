@@ -6,8 +6,11 @@ out-of-vocabulary words.  Positions are computed as **offsets into the
 original input** (:meth:`SimpleStressor.mark_offsets`); the marked string is
 a rendering of those offsets, never the other way around.
 """
+import gzip
+import operator
 import re
 import unicodedata
+from itertools import compress
 from typing import Callable, Optional
 
 from stressonnx._common import _PO_ADVERBS, _RE_SPLIT, SCRIPT_VOWELS, gz_lines, lower_preserving_length, tokenize
@@ -211,6 +214,7 @@ class SimpleStressor(MarkingModel):
         self._vowels: str = spec["vowels"]
         self._oov_rule: str = _OOV_RULES[lang]
         self._turkic = spec.get("casing") == "turkic"
+        self._po_adverbs: dict = _PO_ADVERBS.get(lang, {})
         self._syllabic: str = spec.get("syllabic", "")
         self._self_stressed: str = spec.get("self_stressed", "")
         # Vocabulary entries that a source contradicts: the rule marks these words.
@@ -229,7 +233,7 @@ class SimpleStressor(MarkingModel):
             self._vocab: dict = {}
             return
         data = _download_files(self._hf_lang, _SIMPLE_FILES, self._cache_dir, model_id=self._model_id)
-        self._vocab = self._usable(_load_vocab(data["vocab.gz"]))
+        self._vocab = self._load_usable(data["vocab.gz"])
         for word in self._vocab_drop:
             self._vocab.pop(word, None)
 
@@ -268,6 +272,57 @@ class SimpleStressor(MarkingModel):
                       self.lang, dropped)
         return usable
 
+
+    def _plain_letters(self) -> str:
+        """The letters that :meth:`_usable` leaves unchanged in a vocabulary key.
+
+        Such a letter is an alphabet letter that is not a word boundary and
+        stays as it is under the fold, NFC and lowercasing.  No two of them
+        compose.
+        """
+        plain = [
+            c for c in sorted(self._alpha)
+            if c != "-" and not _RE_SPLIT.search(c) and not unicodedata.combining(c)
+            and unicodedata.normalize("NFC", c) == c and c.translate(self._fold) == c
+            and lower_preserving_length(c, self._turkic) == c
+        ]
+        return "".join(c for c in plain if all(unicodedata.is_normalized("NFC", c + d) for d in plain))
+
+    def _load_usable(self, path: str) -> dict:
+        """``self._usable(_load_vocab(path))``, in bulk when every line is ``word ordinal``
+        with a word of plain letters: such a key needs no normalising, so only
+        the vowels of the word decide whether the entry stays."""
+        plain = self._plain_letters()
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            text = fh.read()
+        wrong_line = re.compile(f"(?m)^(?![{re.escape(plain)}]+ [0-9]+$)")
+        # The last UTF-8 byte of a plain letter names it, when no two letters share
+        # it and it is not a byte inside the UTF-8 of a letter.
+        last = {c: c.encode()[-1] for c in plain}
+        inside = {b for c in plain for b in c.encode()[:-1]}
+        names = set(last.values())
+        if (not text.endswith("\n") or wrong_line.search(text, 0, len(text) - 1)
+                or len(names) < len(last) or inside & names):
+            return self._usable(_load_vocab(path))
+        fields = text.split()
+        vocab = dict(zip(fields[0::2], map(int, fields[1::2])))
+
+        def letters_of(keep: set):
+            """For each word of *vocab*, the bytes of its letters in *keep*."""
+            encoded = "\n".join(vocab).encode()
+            return encoded.translate(None, delete=bytes(inside | names - keep)).split(b"\n")
+
+        counted = {last[c] for c in plain if c in self._ordinal_vowels}
+        foreign = {last[c] for c in plain if c in self._ordinal_vowels and c not in self._vowels}
+        ordinals = vocab.values()
+        runs = letters_of(counted)
+        invalid = set(compress(vocab, map(operator.le, map(len, runs), ordinals)))
+        for word, run, n in compress(zip(vocab, runs, ordinals), letters_of(foreign)):
+            if n < len(run) and run[n] in foreign:
+                invalid.add(word)
+        for word in invalid:
+            del vocab[word]
+        return vocab
 
     def _is_consonant(self, ch: str) -> bool:
         return ch in self._alpha and ch not in self._vowels and ch not in self._syllabic
@@ -340,6 +395,8 @@ class SimpleStressor(MarkingModel):
         """
         self._ensure_loaded()
         tokens = tokenize(text.translate(self._fold), self._re_cond, lang=self.lang, turkic=self._turkic)
+        raw = tokens.raw
+        po_adverbs = self._po_adverbs
         offsets = []
         pos = 0
         for i, (raw_word, clean_word, need) in enumerate(zip(*tokens)):
@@ -348,7 +405,9 @@ class SimpleStressor(MarkingModel):
             if not need:
                 continue
             raw_lower = lower_preserving_length(raw_word, self._turkic)
-            po_ordinal = _PO_ADVERBS.get(self.lang, {}).get(clean_word) if i > 0 and tokens.raw[i - 1].lower() == "по-" else None
+            po_ordinal = po_adverbs.get(clean_word)
+            if po_ordinal is not None and (i == 0 or raw[i - 1].lower() != "по-"):
+                po_ordinal = None
             if po_ordinal is not None:
                 idx = self._ordinal_offset(raw_lower, po_ordinal)
             else:
