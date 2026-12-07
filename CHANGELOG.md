@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a89](https://github.com/TigreGotico/stressonnx/tree/0.0.3a89) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a88...0.0.3a89)
+
+**Merged pull requests:**
+
+- perf: fast paths for composed text, language lookup and the simple vocabulary [\#224](https://github.com/TigreGotico/stressonnx/pull/224) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a88](https://github.com/TigreGotico/stressonnx/tree/0.0.3a88) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a87...0.0.3a88)
@@ -372,10 +380,6 @@
 ## [0.0.3a41](https://github.com/TigreGotico/stressonnx/tree/0.0.3a41) (2026-11-12)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a40...0.0.3a41)
-
-**Merged pull requests:**
-
-- fix: encode through Tokenizer.compile\(\) on tokenizers 1.0.0rc4 [\#93](https://github.com/TigreGotico/stressonnx/pull/93) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.0.3a40](https://github.com/TigreGotico/stressonnx/tree/0.0.3a40) (2026-11-09)
 
