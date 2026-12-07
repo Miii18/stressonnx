@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a90](https://github.com/TigreGotico/stressonnx/tree/0.0.3a90) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a89...0.0.3a90)
+
+**Merged pull requests:**
+
+- refactor!: a small public API [\#226](https://github.com/TigreGotico/stressonnx/pull/226) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a89](https://github.com/TigreGotico/stressonnx/tree/0.0.3a89) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a88...0.0.3a89)
@@ -375,7 +383,6 @@
 **Merged pull requests:**
 
 - docs: short README, docs index, agent hints and accuracy plot [\#97](https://github.com/TigreGotico/stressonnx/pull/97) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: export SCRIPT\_VOWELS and resolve\_lang as public API [\#95](https://github.com/TigreGotico/stressonnx/pull/95) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a41](https://github.com/TigreGotico/stressonnx/tree/0.0.3a41) (2026-11-12)
 
