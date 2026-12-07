@@ -69,9 +69,15 @@ Thus neither behaviour is correct for all words. A family that marks every one-v
 
 `has_stress_mark()` finds an input mark: a U+0301 after a vowel or a syllabic r, composed or not, or a `+` before a vowel.
 
-- A word that has an input mark comes back unchanged. The model does not add a second mark.
+One rule applies to every model family:
+
+- A word that has an input mark comes back unchanged: its marks, its letters and its normal form stay. The model does not add a mark, move a mark or restore ё in it. The library keeps a wrong input mark.
+- A word is the text between two boundaries of the shared tokenizer (`_RE_SPLIT`). The boundaries are whitespace, digits and these characters: `. , ! ? ; : < > = ( ) / \ « » „ “ ” " … — – % № * @ [ ] { }`. Other characters are part of the word, for example `_ | ' # &`: `замо́к_молоко` is one word.
+- For this rule, each hyphen part is a separate word. A mark on one part keeps that part unchanged, and the model stresses the other part: `се́веро-западный` gives `се́веро-за́падный`. A Russian enclitic part (`-то`, `-нибудь`, `-либо`, `-таки`, `-ка`) gets no mark, so `кто́-нибудь` stays unchanged.
 - A `+` in the input stays a `+`. The library does not convert it to U+0301.
-- Exception: `stressrnn` adds marks to a word that has a `+` mark (#201).
+- `analyze()` reports exactly the marks that are in `marked`: the input marks and the marks that the model adds.
+
+To let the model stress a word again, remove its marks before the call.
 
 ## ё restoration (Russian)
 
