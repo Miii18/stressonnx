@@ -50,7 +50,7 @@ monolithic file:
 | `stressonnx/backends/uk_accentor.py` | `UkAccentorStressor`, the `uk_accentor` family (`uk`, selectable only). |
 | `stressonnx/backends/_base.py` | `LazyModel` (load on the first call, with a lock; an error becomes `ModelLoadError`) and `MarkingModel` (`mark_offsets()`, `render()` and `__call__` from one `_composed_mark_offsets()`). `onnx_session()` is the one place that builds an onnxruntime session. The environment variable `STRESSONNX_ORT_THREADS` sets the intra-op threads of every session; without it each backend keeps its own limits (`stressrnn`: one thread, `uk-accentor`: two intra-op and one inter-op threads, the others: the onnxruntime default). |
 | `stressonnx/backends/__init__.py` | Re-exports the six backend classes. |
-| `stressonnx/__init__.py` | Assembles the public API: `stress()`, `stress_batch()`, `analyze()`, `warm_up()`, `to_plus_notation()`, and re-exports from every module above. |
+| `stressonnx/__init__.py` | Assembles the public API: `stress()`, `stress_batch()`, `analyze()`, `warm_up()`, `to_plus_notation()`, and the names of [Public names](usage.md#public-names) from the modules above. |
 
 ### Data flow
 

@@ -33,7 +33,7 @@ offsets into the original, untouched input.
 
 ```python
 result = analyze("замок стоит на горе", "ru")
-result.text     # 'за́мок сто́ит на горе́'  (same as stress())
+result.marked   # 'за́мок сто́ит на горе́'  (same as stress())
 
 for w in result.words:
     print(w.text, w.start, w.end, w.stressed_index, w.yo_restored)
@@ -96,8 +96,41 @@ if lang_to_script(lang) in MODEL_REGISTRY[model_id].input_scripts:
     text = stress(text, lang, model=model_id)
 ```
 
-`Script` values (`"cyrillic"`, `"latin"`, `"armenian"`, `"georgian"`) are
-plain strings shared with phoonnx's `Alphabet` enum for direct comparison.
+`lang_to_script` returns a `Script` (`"cyrillic"`, `"latin"`, `"armenian"` or `"georgian"`). It is a `str`, so it compares equal to phoonnx's `Alphabet` values. The `Script` class is in `stressonnx.registry`.
+
+## Warm-up and the cache directory
+
+`StressPipeline(cache_dir=path)` downloads the model files into `path/<folder>/<file>` and reads them from there. With `cache_dir=None`, the files go to the Hugging Face cache, and `HF_HOME` applies.
+
+`warm_up(lang, model=None, prefer=None)` downloads and loads the model before the first request. `StressPipeline.warm_up` takes the same arguments.
+
+## Public names
+
+`stressonnx.__all__` holds these names. Every other name is private: import it from its module (`stressonnx.backends`, `stressonnx.registry`, `stressonnx.stressor`, `stressonnx.pipeline`, `stressonnx.notation`).
+
+| Name | Meaning |
+| :--- | :--- |
+| `stress()` | Marks the stress in a text. |
+| `stress_batch()` | Marks the stress in a list of texts. |
+| `analyze()` | Returns a `StressResult` with word offsets. |
+| `warm_up()` | Loads a model before the first request. |
+| `StressPipeline` | An engine with its own cache, `cache_dir` and failure policy. |
+| `StressResult` | The result of `analyze()`. |
+| `StressedWord` | One word of a `StressResult`. |
+| `StressonnxError` | The base class of every error. |
+| `UnsupportedLanguageError` | The language has no model. |
+| `UnknownModelError` | The model id is not in `MODEL_REGISTRY`. |
+| `ModelDownloadError` | A model file did not download. |
+| `ModelLoadError` | A model file did not load. |
+| `MODEL_REGISTRY` | Model id → entry. |
+| `DEFAULT_MODEL` | Language tag → default model id. |
+| `ALL_LANGS` | The frozenset of language tags. |
+| `FALLBACK_PRIORITY` | The model order for `fallback=True`. |
+| `SCRIPT_VOWELS` | A read-only mapping: script → frozenset of vowels. |
+| `lang_to_script` | Language tag → script. |
+| `resolve_lang` | Any BCP-47 form → the canonical tag. |
+| `to_plus_notation` | Diacritic marks → `+` before the vowel. |
+| `has_stress_mark` | True when a text has a stress mark. |
 
 ---
 

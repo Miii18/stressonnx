@@ -9,7 +9,9 @@ output of either model.
 """
 import pytest
 
-from stressonnx import MODEL_REGISTRY, STRESS_TOKEN, make_stressor, stress
+from stressonnx import MODEL_REGISTRY, stress
+from stressonnx.notation import STRESS_TOKEN
+from stressonnx.stressor import make_stressor
 from stressonnx.backends.ruaccent import RuAccentStressor
 from stressonnx.errors import ModelDownloadError, ModelLoadError
 

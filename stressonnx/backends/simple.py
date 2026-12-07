@@ -16,7 +16,7 @@ from typing import Callable, Optional
 from stressonnx._common import _PO_ADVERBS, _RE_SPLIT, SCRIPT_VOWELS, gz_lines, lower_preserving_length, tokenize
 from stressonnx.backends._base import MarkingModel
 from stressonnx.download import LOG, _download_files
-from stressonnx.langs import resolve_lang
+from stressonnx.langs import resolve_in
 from stressonnx.registry import LANGUAGES, SIMPLE_LANGS, _OOV_RULES, _SIMPLE_FILES
 
 
@@ -205,7 +205,7 @@ class SimpleStressor(MarkingModel):
     def __init__(self, lang: str, cache_dir: str | None = None, model_id: str = "simple") -> None:
         super().__init__(cache_dir)
         self._model_id = model_id
-        lang = resolve_lang(lang, SIMPLE_LANGS)
+        lang = resolve_in(lang, SIMPLE_LANGS)
         self.lang = lang
         spec = LANGUAGES[lang]
         #: None: the language has no usable vocabulary, so every word takes the rule.

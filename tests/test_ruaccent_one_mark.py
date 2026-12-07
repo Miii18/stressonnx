@@ -12,7 +12,8 @@ import json
 
 import pytest
 
-from stressonnx import STRESS_TOKEN, stress
+from stressonnx import stress
+from stressonnx.notation import STRESS_TOKEN
 from stressonnx.backends.ruaccent import RuAccentStressor
 from stressonnx.download import _download_files
 from stressonnx.registry import hf_dir

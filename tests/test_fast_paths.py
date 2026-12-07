@@ -6,9 +6,8 @@ import pytest
 
 from stressonnx import StressPipeline
 from stressonnx.backends.simple import SimpleStressor, _load_vocab
-from stressonnx.langs import _lookup, resolve_lang
+from stressonnx.langs import _lookup, resolve_in, resolve_lang
 from stressonnx.notation import composed
-from stressonnx.registry import ALL_LANGS
 
 
 def _composed_by_character(text):
@@ -53,15 +52,15 @@ def test_composed_matches_the_character_loop_on_the_first_planes():
     ("ru", "ru"), ("RU", "ru"), ("ru_RU", "ru"), ("uz-Latn-UZ", "uz-Latn"), ("ru-Cyrl", "ru"),
 ])
 def test_resolve_lang_keeps_its_results(tag, expected):
-    assert resolve_lang(tag, ALL_LANGS) == expected
+    assert resolve_lang(tag) == expected
 
 
-def test_resolve_lang_builds_the_lookup_once_for_a_set_of_tags():
+def test_resolve_in_builds_the_lookup_once_for_a_set_of_tags():
     supported = {"ru", "uk"}
-    resolve_lang("ru", supported)
+    resolve_in("ru", supported)
     hits = _lookup.cache_info().hits
-    resolve_lang("UK", supported)
-    resolve_lang("ru-RU", set(supported))
+    resolve_in("UK", supported)
+    resolve_in("ru-RU", set(supported))
     assert _lookup.cache_info().hits == hits + 2
 
 

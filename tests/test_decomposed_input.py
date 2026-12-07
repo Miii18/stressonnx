@@ -8,7 +8,8 @@ import unicodedata
 
 import pytest
 
-from stressonnx import STRESS_TOKEN, analyze, stress
+from stressonnx import analyze, stress
+from stressonnx.notation import STRESS_TOKEN
 
 TEXT = "мой новый большой музей. ещё ёж и ёлка"
 CASES = [("ru", "ruaccent"), ("ru", "silero"), ("ru", "simple"), ("uk", "silero")]

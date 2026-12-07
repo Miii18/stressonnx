@@ -7,15 +7,9 @@ placement is concerned, against standard dictionaries (Зализняк А. А.,
 """
 import pytest
 
-from stressonnx import (
-    DEFAULT_MODEL,
-    RUACCENT_LANGS,
-    SILERO_LANGS,
-    SIMPLE_LANGS,
-    STRESS_TOKEN,
-    stress,
-    to_plus_notation,
-)
+from stressonnx import DEFAULT_MODEL, stress, to_plus_notation
+from stressonnx.registry import RUACCENT_LANGS, SILERO_LANGS, SIMPLE_LANGS
+from stressonnx.notation import STRESS_TOKEN
 from stressonnx.notation import _insert_stress
 
 

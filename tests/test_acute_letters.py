@@ -15,7 +15,8 @@ import unicodedata
 
 import pytest
 
-from stressonnx import STRESS_TOKEN, analyze, stress, to_plus_notation
+from stressonnx import analyze, stress, to_plus_notation
+from stressonnx.notation import STRESS_TOKEN
 
 
 def nfd(s):

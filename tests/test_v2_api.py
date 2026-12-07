@@ -32,7 +32,7 @@ def test_analyze_offsets_and_rendering():
     assert words["замок"].stressed_char == "а"
     assert words["замок"].stressed_index == 1
     assert words["на"].stressed_index is None
-    assert r.text == "стари́нный за́мок сто́ит на горе́"
+    assert r.marked == "стари́нный за́мок сто́ит на горе́"
 
 
 def test_analyze_reports_yo_restoration():
@@ -58,7 +58,7 @@ def test_private_pipeline_is_isolated():
     assert ("tt", "simple") in p._singletons
     import stressonnx
     # the private pipeline's cache is not the default pipeline's
-    assert p._singletons is not stressonnx.DEFAULT_PIPELINE._singletons
+    assert p._singletons is not stressonnx.pipeline.DEFAULT_PIPELINE._singletons
 
 
 def _independent_mark_offsets(marked: str) -> list:
@@ -82,7 +82,7 @@ def test_analyze_keeps_every_mark_of_a_hyphenated_compound():
 
 def test_analyze_compound_marks_per_word():
     r = analyze("северо-западный ветер", "ru", model="silero")
-    assert r.text == "се́веро-за́падный ве́тер"
+    assert r.marked == "се́веро-за́падный ве́тер"
     assert [(w.text, w.stressed_index, w.stressed_indices) for w in r.words] == [
         ("северо-западный", 1, (1, 8)),
         ("ветер", 1, (1,)),
@@ -153,3 +153,39 @@ def test_stress_time_is_linear_in_the_length_of_marked_text():
 def test_stress_batch_rejects_a_str():
     with pytest.raises(TypeError, match="texts must be a list of strings, not a str"):
         stress_batch("вода", "bg", model="simple")
+
+
+def _stub_hub(monkeypatch, calls):
+    """Replace the Hub download: write a tiny vocabulary into ``local_dir``."""
+    import gzip
+    import os
+
+    import stressonnx.download as download
+
+    def fake(repo_id, filename, revision, local_dir):
+        calls.append((filename, local_dir))
+        path = os.path.join(local_dir, filename)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with gzip.open(path, "wt", encoding="utf-8") as fh:
+            fh.write("куќа\t1\n")
+        return path
+
+    monkeypatch.setattr(download, "hf_hub_download", fake)
+
+
+def test_pipeline_cache_dir_receives_the_model_files(tmp_path, monkeypatch):
+    calls = []
+    _stub_hub(monkeypatch, calls)
+    pipeline = StressPipeline(cache_dir=str(tmp_path))
+    pipeline.warm_up("mk", prefer="smallest")
+    assert calls == [("mkd/vocab.gz", str(tmp_path))]
+    assert (tmp_path / "mkd" / "vocab.gz").stat().st_size > 0
+    assert pipeline.stress("куќа", "mk") == "куќа́"
+    other = StressPipeline(cache_dir=str(tmp_path))
+    other.warm_up("mk")
+    assert len(calls) == 1          # the second pipeline reads the cache dir
+
+
+def test_warm_up_rejects_model_and_prefer_together():
+    with pytest.raises(ValueError, match="not both"):
+        StressPipeline().warm_up("mk", model="simple", prefer="fast")

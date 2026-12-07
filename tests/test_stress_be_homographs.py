@@ -12,7 +12,7 @@ import os
 
 import pytest
 
-from stressonnx import make_stressor
+from stressonnx.stressor import make_stressor
 from stressonnx.backends._homograph_rules import MINED
 
 CACHE_DIR = os.environ.get("STRESSONNX_TEST_CACHE_DIR")
