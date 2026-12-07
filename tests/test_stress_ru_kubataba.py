@@ -19,6 +19,7 @@ from stressonnx import (
     stress,
 )
 from stressonnx.pipeline import StressPipeline
+from stressonnx.registry import hf_dir
 
 CASES = [
     ("привет мир", "приве́т мир"),
@@ -96,7 +97,7 @@ def test_kubataba_registry_entry():
     entry = MODEL_REGISTRY["kubataba"]
     assert entry.langs == frozenset({"ru"})
     assert entry.family == "kubataba"
-    assert entry.hf_subdir == "ru_kubataba"
+    assert hf_dir("ru", "kubataba") == "ru_kubataba"
 
 
 def test_kubataba_never_selected_by_default_prefer_or_fallback():

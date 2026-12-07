@@ -16,13 +16,11 @@ def test_model_entry_fields():
     e = ModelEntry(
         langs=frozenset({"ru"}),
         family="test",
-        hf_subdir="test_sub",
         description="A test entry",
         input_scripts=frozenset({Script.CYRILLIC}),
     )
     assert e.langs == frozenset({"ru"})
     assert e.family == "test"
-    assert e.hf_subdir == "test_sub"
     assert e.description == "A test entry"
     assert e.input_scripts == frozenset({Script.CYRILLIC})
 
@@ -30,7 +28,7 @@ def test_model_entry_fields():
 def test_model_entry_frozen():
     from stressonnx import ModelEntry, Script
     e = ModelEntry(
-        langs=frozenset({"ru"}), family="test", hf_subdir=None, description="",
+        langs=frozenset({"ru"}), family="test", description="",
         input_scripts=frozenset({Script.CYRILLIC}),
     )
     with pytest.raises(Exception):   # FrozenInstanceError
@@ -55,15 +53,9 @@ def test_model_entry_description_nonempty():
         assert entry.description, f"{model_id} entry has empty description"
 
 
-def test_model_entry_registry_all_have_hf_subdir_or_none():
-    from stressonnx import MODEL_REGISTRY
-    for model_id, entry in MODEL_REGISTRY.items():
-        assert entry.hf_subdir is None or isinstance(entry.hf_subdir, str)
-
-
 def test_model_entry_equality():
     from stressonnx import ModelEntry, Script
-    kw = dict(langs=frozenset({"ru"}), family="f", hf_subdir=None, description="d",
+    kw = dict(langs=frozenset({"ru"}), family="f", description="d",
               input_scripts=frozenset({Script.CYRILLIC}))
     assert ModelEntry(**kw) == ModelEntry(**kw)
 
@@ -116,7 +108,7 @@ def test_factory_backends_satisfy_protocol():
 
 
 def test_ruaccent_stressor_satisfies_protocol():
-    from stressonnx import RuAccentStressor, StressorBackend
+    from stressonnx import RuAccentStressor
     assert isinstance(RuAccentStressor, type)
     # Protocol check on the instance (lazy — not loaded yet)
     # We can check the class satisfies __call__ structurally

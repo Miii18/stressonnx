@@ -1,35 +1,24 @@
-"""Main-accentor family (uk / be / ru) — silero neural pipeline.
+"""Silero family (uk, be, ru): the silero_stress accentor on onnxruntime.
 
-Neural ONNX pipeline exported from silero_stress.  Embedding-bag + MLP
-heads. Pipeline:
-1. Tokenise sentence → (raw tokens, clean tokens, prediction mask).
-2. Compute fastText-style n-gram embeddings for each clean token by
-   mean-pooling the rows selected from the embedding matrix.
-3. Run the ONNX MLP heads → stress_logits [N, K] (+ yo_logits for ``ru``).
-4. Decode: exceptions dict → argmax position → insert '+'.
-
-For ``ru`` the homograph resolver (:mod:`._silero_homosolver`) runs first and
-fixes the stress (and ё) of every dictionary homograph from its context; the
-accentor then leaves those words stressed as resolved.
-
-A bundle with a dictionary layer (``be``) reads it before the exceptions
-table and the model; the spellings the dictionary source lists with several
-stresses go to the homograph rules (:mod:`._homograph_rules`) when the
-bundle carries them, and to the model otherwise.
+A fastText-style n-gram embedding bag feeds ONNX MLP heads (stress position, and
+е→ё for ru).  Lookup order for a word: ru homosolver (``_silero_homosolver``),
+по- adverb table, dictionary layer (be), homograph rules (be, ``_homograph_rules``),
+exceptions table, then the model.  Details: docs/models.md.
 """
-import gzip
 import json
 import re
 
 import numpy as np
-import onnxruntime as ort
 
-from stressonnx._common import _PO_ADVERBS, _RE_RU_COND, _RU_VOWELS, _softmax, lower_preserving_length, tokenize
+from stressonnx._common import (
+    _PO_ADVERBS, _RE_RU_COND, _RU_VOWELS, _softmax, gz_lines, lower_preserving_length, tokenize,
+)
 from stressonnx.backends._homograph_rules import HomographRules
 from stressonnx.backends._silero_homosolver import HomoSolver
-from stressonnx.backends._base import MarkingModel
+from stressonnx.backends._base import MarkingModel, onnx_session
 from stressonnx.download import _download_files
 from stressonnx.langs import resolve_lang
+from stressonnx.notation import plus_offsets
 from stressonnx.registry import (
     SILERO_LANGS,
     _DICTIONARY_FILE,
@@ -41,43 +30,6 @@ from stressonnx.registry import (
 
 #: Characters that end a clause: the homograph rules read no word across them
 _CLAUSE_END = frozenset('.,;:!?»«()"—–')
-
-
-def _load_ngram_dict(path: str) -> dict:
-    d = {}
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            gram, idx = line.rsplit("\t", 1)
-            d[gram] = int(idx)
-    return d
-
-
-def _load_exceptions(path: str) -> dict:
-    d = {}
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            w, s, y = line.split("\t")
-            d[w] = (int(s), int(y))
-    return d
-
-
-def _load_dictionary(path: str) -> dict:
-    """``word<TAB>vowel ordinal`` lines → {word: ordinal}."""
-    d = {}
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            w, o = line.split("\t")
-            d[w] = int(o)
-    return d
 
 
 class SileroStressor(MarkingModel):
@@ -105,23 +57,27 @@ class SileroStressor(MarkingModel):
             meta = json.load(fh)
 
         self._W: np.ndarray = np.load(data["embedding.npy"]).astype(np.float32)
-        self._ngram_dict: dict = _load_ngram_dict(data["ngram_dict.txt.gz"])
+        self._ngram_dict: dict = {
+            gram: int(idx) for gram, idx in (l.rsplit("\t", 1) for l in gz_lines(data["ngram_dict.txt.gz"]))
+        }
         self._unk: int = self._ngram_dict["UNK"]
-        self._exceptions: dict = _load_exceptions(data["exceptions.txt.gz"])
+        self._exceptions: dict = {
+            w: (int(stress), int(yo))
+            for w, stress, yo in (l.split("\t") for l in gz_lines(data["exceptions.txt.gz"]))
+        }
         # a dictionary layer (bel: GrammarDB) keyed by vowel ordinal, so a
         # quote or apostrophe in the token does not shift the mark
         self._dictionary: dict = {}
         if "dictionary_source" in meta:
             layer = _download_files(subdir, [_DICTIONARY_FILE], self._cache_dir, model_id=self._model_id)
-            self._dictionary = _load_dictionary(layer[_DICTIONARY_FILE])
+            self._dictionary = {
+                w: int(ordinal) for w, ordinal in (l.split("\t") for l in gz_lines(layer[_DICTIONARY_FILE]))
+            }
         self._homographs: HomographRules | None = None
         if "homograph_source" in meta:
             layer = _download_files(subdir, [_HOMOGRAPH_FILE], self._cache_dir, model_id=self._model_id)
             self._homographs = HomographRules.load(layer[_HOMOGRAPH_FILE])
-        self._sess = ort.InferenceSession(
-            data["accentor.onnx"],
-            providers=["CPUExecutionProvider"],
-        )
+        self._sess = onnx_session(data["accentor.onnx"])
 
         self._has_yo: bool = meta.get("has_yo", self.lang == "ru")
 
@@ -153,8 +109,6 @@ class SileroStressor(MarkingModel):
         for i in range(1, len(text) + 3):
             for j in range(len(t) - i + 1):
                 grams.append(t[j: j + i])
-        if len(text) < 1:
-            grams.append(text)
         return grams
 
     def _pool(self, words: list) -> np.ndarray:
@@ -204,12 +158,12 @@ class SileroStressor(MarkingModel):
         stress_positions = [
             vowel_ids[ix]
             for ix in stressed_vowel_ids
-            if (ix < len(vowel_ids)) and vowel_ids
+            if ix < len(vowel_ids)
         ]
         yo_positions = [
             ye_ids[ix - 1]
             for ix in yo_vowel_ids
-            if (ix > 0) and (ix - 1 < len(ye_ids)) and ye_ids
+            if ix > 0 and ix - 1 < len(ye_ids)
         ]
         num_vowels = len(vowel_ids)
         first_vowel_pos = vowel_ids[0] if vowel_ids else -1
@@ -311,7 +265,7 @@ class SileroStressor(MarkingModel):
             return marks, yo
         for start, variant in self._homosolver.resolve(text):
             plain = variant.replace("+", "")
-            marks.add(start + variant.index("+"))
+            marks.add(start + plus_offsets(variant)[0])
             yo.update(start + i for i, c in enumerate(plain) if c == "ё")
         return marks, yo
 

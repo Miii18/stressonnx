@@ -13,17 +13,15 @@ that follows a vowel the input has at that place becomes a mark, so every
 input character comes back and the output never contains model-invented
 text.
 """
-import difflib
 import json
 
 import numpy as np
-import onnxruntime as ort
 
-from stressonnx._common import _RU_VOWELS
-from stressonnx.backends._base import MarkingModel
+from stressonnx._common import _RU_VOWELS, matching_blocks
+from stressonnx.backends._base import MarkingModel, onnx_session
 from stressonnx.download import _download_files
 from stressonnx.notation import STRESS_TOKEN
-from stressonnx.registry import MODEL_REGISTRY, _KUBATABA_FILES
+from stressonnx.registry import _KUBATABA_FILES, hf_dir
 
 #: Model sequence length: <s> + up to 254 characters + </s>.
 _MAX_LEN = 256
@@ -70,11 +68,11 @@ class KubatabaStressor(MarkingModel):
 
     def _load(self) -> None:
         data = _download_files(
-            MODEL_REGISTRY["kubataba"].hf_subdir, _KUBATABA_FILES,
+            hf_dir(self.lang, "kubataba"), _KUBATABA_FILES,
             self._cache_dir, model_id=self._model_id,
         )
-        self._enc = ort.InferenceSession(data["encoder.onnx"], providers=["CPUExecutionProvider"])
-        self._dec = ort.InferenceSession(data["decoder_step.onnx"], providers=["CPUExecutionProvider"])
+        self._enc = onnx_session(data["encoder.onnx"])
+        self._dec = onnx_session(data["decoder_step.onnx"])
         with open(data["vocab.json"], encoding="utf-8") as fh:
             self._vocab: dict = json.load(fh)
         self._idx2char = {v: k for k, v in self._vocab.items()}
@@ -120,11 +118,8 @@ class KubatabaStressor(MarkingModel):
             else:
                 plain.append(ch)
         plain = "".join(plain)
-        matcher = difflib.SequenceMatcher(None, window, plain, autojunk=False)
         gen_to_win = {}
-        for a, b, n in matcher.get_matching_blocks():
-            if n < 2:
-                continue
+        for a, b, n in matching_blocks(window, plain, min_run=2):
             for k in range(n):
                 gen_to_win[b + k] = a + k
         offsets = []

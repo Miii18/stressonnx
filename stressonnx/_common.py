@@ -1,4 +1,6 @@
 """Private low-level helpers shared by several backends."""
+import difflib
+import gzip
 import re
 from typing import NamedTuple
 
@@ -98,6 +100,24 @@ def lower_preserving_length(text: str, turkic: bool = False) -> str:
     if len(lowered) == len(text) and "Σ" not in text:
         return lowered
     return "".join(c.lower() if len(c.lower()) == 1 else c.lower()[0] for c in text)
+
+
+def gz_lines(path: str):
+    """The non-empty lines of the gzip text file *path*, without the newline."""
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            if line:
+                yield line
+
+
+def matching_blocks(a: str, b: str, min_run: int = 0) -> list:
+    """``(i, j, n)`` blocks where ``a[i:i+n] == b[j:j+n]``, in order, runs of at least *min_run*.
+
+    With the default, the list ends with the empty block ``(len(a), len(b), 0)``.
+    """
+    return [blk for blk in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()
+            if blk.size >= min_run]
 
 
 def _encoder(tokenizer):

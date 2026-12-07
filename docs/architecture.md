@@ -34,21 +34,21 @@ monolithic file:
 | Module | Responsibility |
 |--------|---------------|
 | `stressonnx/langs.py` | `load_languages()` loads every `stressonnx/languages/<tag>.json` spec into the registry tables. |
-| `stressonnx/registry.py` | `Script`, `StressNotation`, `ModelEntry`, `StressorBackend` Protocol, `MODEL_REGISTRY`, `DEFAULT_MODEL`, language-set constants (`RUACCENT_LANGS`, `SILERO_LANGS`, `SIMPLE_LANGS`, `ALL_LANGS`, all built from `stressonnx/languages/*.json`), `LANG_SCRIPT` + `lang_to_script()`, per-family file lists (`_SILERO_FILES`, `_SIMPLE_FILES`, `_KUBATABA_FILES`), `_OOV_RULES`. |
+| `stressonnx/registry.py` | `Script`, `StressNotation`, `ModelEntry`, `StressorBackend` Protocol, `MODEL_REGISTRY`, `FALLBACK_PRIORITY`, `DEFAULT_MODEL`, `hf_dir()` (the HF subdirectory of a family and language, from the `hf` key of the language file), language-set constants (`RUACCENT_LANGS`, `SILERO_LANGS`, `SIMPLE_LANGS`, `ALL_LANGS`, all built from `stressonnx/languages/*.json`), `LANG_SCRIPT` + `lang_to_script()`, per-family file lists (`_SILERO_FILES`, `_SIMPLE_FILES`, `_KUBATABA_FILES`), `_OOV_RULES`. |
 | `stressonnx/languages/<tag>.json` | One file per language tag: `script`, `rule` (OOV rule name), `alpha`/`vowels` (alphabet and vowel inventory), `hf` (per-family HF subdirectory), measured `accuracy`/`rule_accuracy`, the linguistic sources behind the rule, and an optional `vocabulary_drop` (words whose vocabulary entry a source contradicts, so that the rule marks them). The registry is generated from these files at import time. |
 | `stressonnx/download.py` | The single download layer. `_download_files()` resolves model files via `huggingface_hub.hf_hub_download`, honoring the standard HF cache (`HF_HOME`, `HF_HUB_OFFLINE`) or an explicit `cache_dir` override. Every fetch is pinned to `HF_REPO_REVISION` (a commit hash) and logged. |
 | `stressonnx/errors.py` | Typed exceptions: `StressonnxError` (base), `UnsupportedLanguageError` (`ValueError` subclass), `ModelDownloadError`, `ModelLoadError`. |
-| `stressonnx/notation.py` | `STRESS_TOKEN` (U+0301), `render_marks()` (the single offset-to-string renderer), `to_plus_notation()`, `has_stress_mark()`, `drop_marked_words()` (the single input-mark rule), `_apply_notation()`, `_plus_to_diacritic()`. |
-| `stressonnx/_common.py` | Small helpers shared by more than one backend: `_softmax`, `SCRIPT_VOWELS` (per-script vowel supersets, frozensets, exported at the package root), `lower_preserving_length`, `_RE_SPLIT` (shared tokenizer boundary regex), `_RE_RU_COND`, `_UNSTRESSED_HYPHEN_CLITICS`. |
+| `stressonnx/notation.py` | `STRESS_TOKEN` (U+0301), `render_marks()` (the single offset-to-string renderer), `to_plus_notation()`, `has_stress_mark()`, `drop_marked_words()` (the single input-mark rule), `plus_offsets()` (positions of the `+` marks of a word), `_apply_notation()`, `_plus_to_diacritic()`. |
+| `stressonnx/_common.py` | Small helpers shared by more than one backend: `_softmax`, `SCRIPT_VOWELS` (per-script vowel supersets, frozensets, exported at the package root), `lower_preserving_length`, `gz_lines()` (the one reader of gzip text tables), `matching_blocks()` (the one `difflib` alignment), `_PO_ADVERBS`, `_RE_SPLIT` (shared tokenizer boundary regex), `_RE_RU_COND`, `_UNSTRESSED_HYPHEN_CLITICS`. |
 | `stressonnx/stressor.py` | `make_stressor()`, the model-aware backend factory. |
-| `stressonnx/pipeline.py` | `StressPipeline`, an isolated engine instance with its own backend cache and failure policy: `.stress()`, `.stress_batch()`, `.analyze()`, `.warm_up()`, `StressResult`, `StressedWord`, `DEFAULT_PIPELINE` (the shared instance the module-level functions delegate to), `FALLBACK_PRIORITY`. |
+| `stressonnx/pipeline.py` | `StressPipeline`, an isolated engine instance with its own backend cache and failure policy: `.stress()`, `.stress_batch()`, `.analyze()`, `.warm_up()`, `StressResult`, `StressedWord`, `DEFAULT_PIPELINE` (the shared instance the module-level functions delegate to). |
 | `stressonnx/backends/ruaccent.py` | `RuAccentStressor`, the `ruaccent` family. |
 | `stressonnx/backends/silero.py` | `SileroStressor`, the `silero` family (`ru`, `uk`, `be`). |
 | `stressonnx/backends/simple.py` | `SimpleStressor`, the `simple` family (26 languages, every canonical tag). |
 | `stressonnx/backends/stressrnn.py` | `StressRnnStressor`, the `stressrnn` family (`ru`, selectable only). |
 | `stressonnx/backends/kubataba.py` | `KubatabaStressor`, the `kubataba` family (`ru`, opt-in). |
 | `stressonnx/backends/uk_accentor.py` | `UkAccentorStressor`, the `uk_accentor` family (`uk`, selectable only). |
-| `stressonnx/backends/_base.py` | `LazyModel` (load on the first call, with a lock; an error becomes `ModelLoadError`) and `MarkingModel` (`mark_offsets()`, `render()` and `__call__` from one `_composed_mark_offsets()`). |
+| `stressonnx/backends/_base.py` | `LazyModel` (load on the first call, with a lock; an error becomes `ModelLoadError`) and `MarkingModel` (`mark_offsets()`, `render()` and `__call__` from one `_composed_mark_offsets()`). `onnx_session()` is the one place that builds an onnxruntime session. The environment variable `STRESSONNX_ORT_THREADS` sets the intra-op threads of every session; without it each backend keeps its own limits (`stressrnn`: one thread, `uk-accentor`: two intra-op and one inter-op threads, the others: the onnxruntime default). |
 | `stressonnx/backends/__init__.py` | Re-exports the six backend classes. |
 | `stressonnx/__init__.py` | Assembles the public API: `stress()`, `stress_batch()`, `analyze()`, `warm_up()`, `to_plus_notation()`, and re-exports from every module above. |
 
@@ -166,7 +166,6 @@ model.
 class ModelEntry:
     langs: frozenset[str]          # supported language tags
     family: str                    # dispatch key used by make_stressor
-    hf_subdir: str | None          # fixed HF subdirectory, or None (per-lang)
     description: str
     input_scripts: frozenset[Script]  # writing systems the model accepts
 ```
@@ -255,9 +254,8 @@ with phoonnx's naming, so the mapping layer in phoonnx is trivial.
 ## Model registry
 
 `MODEL_REGISTRY` (in `stressonnx/registry.py`) maps model-id to `ModelEntry`.
-`DEFAULT_MODEL` maps language tag to model-id, derived at import time with
-priority `ruaccent > silero > simple` (the same order as
-`FALLBACK_PRIORITY`). `stressrnn` and `uk-accentor` are in the registry but in neither
+`DEFAULT_MODEL` maps language tag to model-id: the first model of
+`FALLBACK_PRIORITY` (`ruaccent-silero`, `ruaccent`, `silero`, `simple`) that serves the language. `stressrnn` and `uk-accentor` are in the registry but in neither
 `DEFAULT_MODEL`, `FALLBACK_PRIORITY` nor a `prefer=` order.
 
 ```python
@@ -265,7 +263,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent": ModelEntry(
         langs=frozenset({"ru"}),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
         variant="turbo3.1",       # the omograph model
@@ -273,7 +270,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent-big-poetry": ModelEntry(
         langs=frozenset({"ru"}),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
         variant="big_poetry",
@@ -281,7 +277,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent-silero": ModelEntry(
         langs=frozenset({"ru"}),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
         variant="turbo3.1",
@@ -290,35 +285,30 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "silero": ModelEntry(
         langs=frozenset({"uk", "be", "ru"}),
         family="silero",
-        hf_subdir=None,      # per-language: <lang>/
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
     ),
     "stressrnn": ModelEntry(
         langs=frozenset({"ru"}),
         family="stressrnn",
-        hf_subdir="ru_stressrnn",
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
     ),
     "uk-accentor": ModelEntry(
         langs=frozenset({"uk"}),
         family="uk_accentor",
-        hf_subdir="ukr_accentor",
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
     ),
     "simple": ModelEntry(
         langs=frozenset(SIMPLE_LANGS),  # all 26 canonical languages
         family="simple",
-        hf_subdir=None,
         description="…",
         input_scripts=frozenset({Script.CYRILLIC, Script.LATIN, Script.ARMENIAN, Script.GEORGIAN}),
     ),
     "kubataba": ModelEntry(
         langs=frozenset({"ru"}),
         family="kubataba",
-        hf_subdir="ru_kubataba",
         description="…",
         input_scripts=frozenset({Script.CYRILLIC}),
     ),
@@ -461,7 +451,7 @@ O(length²) decoder work.
 The model generates a copy of the input with `'` after each stressed vowel.
 That copy is not the input: characters outside the 224-entry vocabulary are
 dropped or replaced. The backend aligns the generated copy to the input with
-`difflib.SequenceMatcher` and keeps a mark only where the generated vowel and
+`matching_blocks()` (`difflib.SequenceMatcher`) and keeps a mark only where the generated vowel and
 the input vowel are the same character inside a matched run of two or more
 characters, so the output
 is the input plus U+0301 marks and nothing else. Text longer than 200

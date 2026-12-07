@@ -58,10 +58,6 @@ class ModelEntry:
     family:
         Internal family string used by :func:`make_stressor` to select the
         backend class.
-    hf_subdir:
-        Sub-directory inside ``TigreGotico/stressonnx-models`` where the
-        model's runtime artefacts are stored.  ``None`` for families that
-        derive the sub-directory from the language tag at runtime.
     description:
         One-line human-readable description.
     input_scripts:
@@ -87,7 +83,6 @@ class ModelEntry:
 
     langs: frozenset
     family: str
-    hf_subdir: str | None
     description: str
     input_scripts: frozenset  # frozenset[Script]
     variant: str | None = None
@@ -229,7 +224,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent": ModelEntry(
         langs=frozenset(RUACCENT_LANGS),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description=(
             "Homograph-aware Russian accentor (RUAccent by Den4ikAI, "
             "MIT). Four-model ONNX pipeline: stress-usage classifier, "
@@ -243,7 +237,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent-int8": ModelEntry(
         langs=frozenset(RUACCENT_LANGS),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description=(
             "The ruaccent pipeline with int8 weights in the stress-usage and "
             "omograph models: a third of the download and memory, faster, "
@@ -256,7 +249,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent-big-poetry": ModelEntry(
         langs=frozenset(RUACCENT_LANGS),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description=(
             "The ruaccent pipeline with the RUAccent big_poetry omograph "
             "resolver (ruBERT-base NLI, MIT) in place of turbo3.1."
@@ -268,7 +260,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent-silero": ModelEntry(
         langs=frozenset(RUACCENT_LANGS),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description=(
             "The ruaccent pipeline, with the silero mark on every word of "
             "two or more vowels that ruaccent leaves unmarked (its "
@@ -283,7 +274,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "ruaccent-silero-int8": ModelEntry(
         langs=frozenset(RUACCENT_LANGS),
         family="ruaccent",
-        hf_subdir="ru_ruaccent",
         description="The ruaccent-silero pipeline with the int8 weights of ruaccent-int8.",
         input_scripts=_CYRILLIC_ONLY,
         variant="turbo3.1",
@@ -293,7 +283,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "silero": ModelEntry(
         langs=frozenset(SILERO_LANGS),
         family="silero",
-        hf_subdir=None,  # per-language: <lang>/
         description=(
             "Neural ONNX accentor exported from silero_stress (MIT). "
             "Fasttext-style n-gram embedding-bag + MLP heads; for Russian "
@@ -306,7 +295,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "stressrnn": ModelEntry(
         langs=frozenset(STRESSRNN_LANGS),
         family="stressrnn",
-        hf_subdir="ru_stressrnn",
         description=(
             "Character BiLSTM accentor from StressRNN (Klim, Apache-2.0; a "
             "fork of RusStress by Ponomareva and Milintsevich) with a "
@@ -318,7 +306,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "uk-accentor": ModelEntry(
         langs=frozenset(UK_ACCENTOR_LANGS),
         family="uk_accentor",
-        hf_subdir="ukr_accentor",
         description=(
             "Seq2seq Transformer accentor from ukrainian-accentor-transformer "
             "(Mykhailenko, MIT), trained on lang-uk news text stressed with "
@@ -329,7 +316,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "simple": ModelEntry(
         langs=frozenset(SIMPLE_LANGS),
         family="simple",
-        hf_subdir=None,  # per-language: <lang>/
         description=(
             "Vocabulary + rule-based accentor (silero_stress, MIT). "
             "Dictionary lookup with per-language OOV positional fallback. "
@@ -340,7 +326,6 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     "kubataba": ModelEntry(
         langs=frozenset({"ru"}),
         family="kubataba",
-        hf_subdir="ru_kubataba",
         description=(
             "Character-level encoder-decoder Transformer for Russian "
             "(kubataba/Russian-Stress-Accent-Predictor, MIT). Sentence-level "
@@ -353,21 +338,17 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
     ),
 }
 
-#: Default model-id for each language tag: the highest-quality model that
-#: serves the language (ruaccent > silero > simple).  ``kubataba`` is
+#: Model priority for ``fallback=True`` and ``prefer="best"``: quality first.
+FALLBACK_PRIORITY = ("ruaccent-silero", "ruaccent", "silero", "simple")
+
+#: Default model-id for each language tag: the first model of
+#: :data:`FALLBACK_PRIORITY` that serves the language.  ``kubataba`` is
 #: opt-in only: it never wins a default, a ``prefer=`` strategy or the
 #: fallback chain.
-DEFAULT_MODEL: dict = {}
-# Build defaults: RUACCENT_LANGS → ruaccent-silero, SILERO_LANGS → silero,
-# SIMPLE_LANGS → simple (do not overwrite a higher-priority entry).
-for _lang in RUACCENT_LANGS:
-    DEFAULT_MODEL[_lang] = "ruaccent-silero"
-for _lang in SILERO_LANGS:
-    if _lang not in DEFAULT_MODEL:
-        DEFAULT_MODEL[_lang] = "silero"
-for _lang in SIMPLE_LANGS:
-    if _lang not in DEFAULT_MODEL:
-        DEFAULT_MODEL[_lang] = "simple"
+DEFAULT_MODEL: dict = {
+    lang: next(m for m in FALLBACK_PRIORITY if lang in MODEL_REGISTRY[m].langs)
+    for lang in ALL_LANGS
+}
 
 
 # Per-language OOV stress rule, from the language data files.  The keys of

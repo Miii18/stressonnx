@@ -11,13 +11,10 @@ from pathlib import Path
 from stressonnx.errors import ModelDownloadError, ModelLoadError
 from stressonnx.langs import resolve_lang
 from stressonnx.notation import STRESS_TOKEN, _apply_notation, is_stress_base
-from stressonnx.registry import ALL_LANGS, DEFAULT_MODEL, LANGUAGES, MODEL_REGISTRY
+from stressonnx.registry import ALL_LANGS, DEFAULT_MODEL, FALLBACK_PRIORITY, LANGUAGES, MODEL_REGISTRY
 from stressonnx.stressor import make_stressor
 
 LOG = logging.getLogger("stressonnx")
-
-#: Model priority for ``fallback=True`` and ``prefer="best"``: quality first.
-FALLBACK_PRIORITY = ("ruaccent-silero", "ruaccent", "silero", "simple")
 
 #: ``prefer=`` strategies.  ``"best"`` orders by each language's measured
 #: accuracy (the ``accuracy`` field of its data file) where numbers exist,

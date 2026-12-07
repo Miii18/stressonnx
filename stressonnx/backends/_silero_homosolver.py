@@ -14,7 +14,8 @@ import re
 import unicodedata
 
 import numpy as np
-import onnxruntime as ort
+
+from stressonnx.backends._base import onnx_session
 
 _RE_HOMO_CANDIDATE = re.compile(r"(?=.*[а-яё])[а-яё+]+", re.IGNORECASE)
 _RE_REMOVE_EXTRA = re.compile(r"[^a-zA-Zа-яА-ЯёЁ0-9\s.!?,\-]")
@@ -209,9 +210,7 @@ class HomoSolver:
         self._start_id = config["homo_start_id"]
         self._end_id = config["homo_end_id"]
         self._half_window = config["window"] // 2
-        self._sess = ort.InferenceSession(
-            files["homosolver.onnx"], providers=["CPUExecutionProvider"]
-        )
+        self._sess = onnx_session(files["homosolver.onnx"])
 
     def _phrase_pattern(self, word: str):
         if word not in self._phrases:

@@ -1,7 +1,9 @@
 """Lazy model loading and the mark-offset interface of every backend."""
+import os
 import threading
 import zlib
 
+import onnxruntime as ort
 from onnxruntime.capi import onnxruntime_pybind11_state as _ort_state
 
 from stressonnx.errors import ModelDownloadError, ModelLoadError
@@ -23,6 +25,29 @@ LOAD_FAILURES = (
     _ort_state.RuntimeException,
     _ort_state.InvalidArgument,
 )
+
+
+def onnx_session(path: str, intra_threads: int | None = None, inter_threads: int | None = None,
+                 sequential: bool = False):
+    """CPU session for the ONNX file *path*.
+
+    The thread arguments are the limits of one backend; ``None`` leaves the
+    onnxruntime default.  The environment variable ``STRESSONNX_ORT_THREADS``
+    sets the intra-op threads of every session and wins over the arguments.
+    """
+    from_env = os.environ.get("STRESSONNX_ORT_THREADS")
+    if from_env:
+        intra_threads = int(from_env)
+    opts = None
+    if intra_threads is not None or inter_threads is not None or sequential:
+        opts = ort.SessionOptions()
+        if sequential:
+            opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        if intra_threads is not None:
+            opts.intra_op_num_threads = intra_threads
+        if inter_threads is not None:
+            opts.inter_op_num_threads = inter_threads
+    return ort.InferenceSession(path, sess_options=opts, providers=["CPUExecutionProvider"])
 
 
 def tokenizer_from_file(path: str):

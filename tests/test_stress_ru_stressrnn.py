@@ -17,6 +17,7 @@ import unicodedata
 import pytest
 
 from stressonnx import DEFAULT_MODEL, MODEL_REGISTRY, StressRnnStressor, make_stressor
+from stressonnx.registry import hf_dir
 from stressonnx.backends.stressrnn import _tokenize
 from stressonnx.pipeline import FALLBACK_PRIORITY, _PREFER_ORDERS
 
@@ -53,7 +54,7 @@ def test_registry_entry():
     entry = MODEL_REGISTRY["stressrnn"]
     assert entry.langs == frozenset({"ru"})
     assert entry.family == "stressrnn"
-    assert entry.hf_subdir == "ru_stressrnn"
+    assert hf_dir("ru", "stressrnn") == "ru_stressrnn"
 
 
 def test_never_selected_by_default_or_prefer():

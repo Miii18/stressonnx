@@ -1,47 +1,18 @@
-"""StressRNN family (ru) — character BiLSTM with a Zaliznyak exception dictionary.
+"""StressRNN family (ru): character BiLSTM with a Zaliznyak exception dictionary.
 
-Attribution: StressRNN by Vladislav Klim (https://github.com/dbklim/StressRNN,
-Apache-2.0), a maintained fork of RusStress by Maria Ponomareva and Kirill
-Milintsevich (Ponomareva et al. 2017, "Automated Word Stress Detection in
-Russian").  The ONNX graph is the upstream ``models/model.onnx`` verbatim; the
-exception dictionary is the upstream ``dicts/exception_dictionary.txt``, built
-from A. A. Zaliznyak's Grammatical Dictionary.  Runtime: onnxruntime + numpy.
-
-Pipeline, a port of ``StressRNN.put_stress`` with its defaults
-(``accuracy_threshold=0.75``, ``replace_similar_symbols=False``,
-``lemmatize_words=False``):
-
-1. Split the text twice: into *tokens* (runs of letters, digits, spaces or
-   punctuation) that keep every character, and into lowercase *words* with
-   clause marks (``_``) where the text had ``.,:?!…-`` or a newline.
-2. Each word with two or more vowels gets the last three letters of the
-   previous word as context: ``ние_привет``.
-3. A word with one vowel is stressed on it.  A word with two or more vowels
-   is looked up in the exception dictionary, and otherwise one-hot encoded
-   (40 positions, 36 symbols) and scored by the BiLSTM.  A prediction below
-   the threshold leaves the word unmarked.
-4. The stressed words are transferred back onto the tokens in order, so the
-   output keeps the input's casing, punctuation and spacing.
-
-Upstream reads ``+`` and ``'`` as stress marks already in the text; here only
-U+0301 is, and ``+`` and ``'`` are word boundaries like any other symbol.
-An underscore in the input is a word boundary; upstream keeps it in the word,
-which its transfer step then never matches, and every later word stays
-unmarked.  Any whitespace separates words; upstream splits on the space only, so a tab
-desynchronises its transfer step and the rest of the text stays unmarked.  A
-prediction that lands in the padding before the word is read modulo the word
-length, the vowel upstream's negative index names, instead of the mark
-upstream puts before the first letter.  Words longer than 40 characters with
-their context are left unmarked.  Hyphen parts and monosyllables, including
-particles and prepositions, are stressed as upstream does.
+A port of ``StressRNN.put_stress`` (Klim, Apache-2.0, a fork of RusStress by
+Ponomareva and Milintsevich) with its defaults (threshold 0.75).  The ONNX graph
+and the exception dictionary are the upstream files.  A word with one vowel is
+stressed on it; a word with two or more is looked up, then scored by the BiLSTM.
+Only U+0301 counts as an input mark, and any whitespace separates words.  Runtime:
+onnxruntime + numpy.  Details and differences from upstream: docs/models.md.
 """
-import gzip
 import re
 
 import numpy as np
-import onnxruntime as ort
 
-from stressonnx.backends._base import MarkingModel
+from stressonnx._common import gz_lines
+from stressonnx.backends._base import MarkingModel, onnx_session
 from stressonnx.download import _download_files
 from stressonnx.notation import STRESS_TOKEN
 from stressonnx.registry import _STRESSRNN_FILES, hf_dir
@@ -98,15 +69,13 @@ def _load_exceptions(path: str) -> dict:
     mark does not follow a vowel (``щегольк+ов``) is dropped, so the word
     falls to the network."""
     d = {}
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.rstrip("\n")
-            for symbol in ("'", "+"):
-                if symbol in line:
-                    idx = line.find(symbol) - 1
-                    if idx >= 0 and line[idx] in _VOWELS:
-                        d.setdefault(line.replace(symbol, ""), idx)
-                    break
+    for line in gz_lines(path):
+        for symbol in ("'", "+"):
+            if symbol in line:
+                idx = line.find(symbol) - 1
+                if idx >= 0 and line[idx] in _VOWELS:
+                    d.setdefault(line.replace(symbol, ""), idx)
+                break
     return d
 
 
@@ -136,13 +105,7 @@ class StressRnnStressor(MarkingModel):
         self._exceptions = _load_exceptions(data["exception_dictionary.txt.gz"])
         # upstream runs the session sequentially on one thread; the graph is
         # small enough that more threads only add contention
-        opts = ort.SessionOptions()
-        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-        opts.inter_op_num_threads = 1
-        opts.intra_op_num_threads = 1
-        self._sess = ort.InferenceSession(
-            data["model.onnx"], sess_options=opts, providers=["CPUExecutionProvider"],
-        )
+        self._sess = onnx_session(data["model.onnx"], intra_threads=1, inter_threads=1, sequential=True)
         self._input_name = self._sess.get_inputs()[0].name
 
 
@@ -191,7 +154,7 @@ class StressRnnStressor(MarkingModel):
         """``(lowercase word, stressed vowel index)`` for every word that gets
         a mark, in text order."""
         results = []
-        batch, batch_slots = [], []
+        batch, batch_words, batch_slots = [], [], []
         for word_with_context in self._words_with_context(text):
             # the model has no input for U+0301; drop_marked_words drops the word's marks anyway
             if STRESS_TOKEN in word_with_context:
@@ -210,12 +173,10 @@ class StressRnnStressor(MarkingModel):
                 results.append((word, idx))
             elif len(word_with_context) <= _MAX_INPUT_LEN:
                 batch.append(word_with_context)
+                batch_words.append(word)
                 batch_slots.append(len(results))
                 results.append(None)
-        for slot, word_with_context, (idx, prob) in zip(
-            batch_slots, batch, self._predict(batch)
-        ):
-            word = word_with_context[word_with_context.index("_") + 1:]
+        for slot, word, (idx, prob) in zip(batch_slots, batch_words, self._predict(batch)):
             if prob >= self.accuracy_threshold:
                 results[slot] = (word, idx)
         return [r for r in results if r is not None]

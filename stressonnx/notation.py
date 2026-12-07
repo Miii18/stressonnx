@@ -193,6 +193,18 @@ def _apply_notation(text: str, notation: str | StressNotation) -> str:
     )
 
 
+def plus_offsets(word: str) -> list:
+    """Offsets, in *word* without its ``+`` marks, of the character after each ``+``.
+
+    ``"з+амок"`` → ``[1]``
+    """
+    offsets = []
+    for i, ch in enumerate(word):
+        if ch == "+":
+            offsets.append(i - len(offsets))
+    return offsets
+
+
 def _plus_to_diacritic(word: str) -> str:
     """Convert a single word from ``+``-before-vowel to combining-acute notation.
 

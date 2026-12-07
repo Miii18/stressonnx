@@ -14,7 +14,7 @@ import pytest
 
 from stressonnx import STRESS_TOKEN, analyze, stress
 from stressonnx.download import _download_files
-from stressonnx.registry import MODEL_REGISTRY
+from stressonnx.registry import hf_dir
 
 
 def nfd(text: str) -> str:
@@ -24,7 +24,7 @@ def nfd(text: str) -> str:
 @pytest.fixture(scope="module")
 def accents():
     files = _download_files(
-        MODEL_REGISTRY["ruaccent"].hf_subdir,
+        hf_dir("ru", "ruaccent"),
         ["dictionary/accents_nn.json.gz"], None, model_id="ruaccent",
     )
     return json.load(gzip.open(files["dictionary/accents_nn.json.gz"]))
