@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a85](https://github.com/TigreGotico/stressonnx/tree/0.0.3a85) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a84...0.0.3a85)
+
+**Merged pull requests:**
+
+- fix: ruaccent output does not depend on razdel; drop the broken verify\_e2e script [\#214](https://github.com/TigreGotico/stressonnx/pull/214) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a84](https://github.com/TigreGotico/stressonnx/tree/0.0.3a84) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a83...0.0.3a84)
@@ -368,7 +376,6 @@
 **Merged pull requests:**
 
 - docs: regenerate the benchmark scoreboard at 3b72dff [\#87](https://github.com/TigreGotico/stressonnx/pull/87) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: full GrammarDB vocabulary for the be simple model [\#85](https://github.com/TigreGotico/stressonnx/pull/85) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a36](https://github.com/TigreGotico/stressonnx/tree/0.0.3a36) (2026-11-06)
 
