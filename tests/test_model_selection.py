@@ -7,6 +7,7 @@ import pytest
 
 from stressonnx import StressPipeline, analyze, stress, stress_batch
 from stressonnx.langs import load_languages
+from stressonnx.registry import MODEL_REGISTRY
 
 ROOT = Path(__file__).resolve().parent.parent
 SIZES = json.loads((ROOT / "stressonnx" / "model_sizes.json").read_text(encoding="utf-8"))["bytes"]
@@ -48,6 +49,31 @@ def test_smallest_follows_measured_sizes(lang):
 
 def test_sizes_cover_every_language():
     assert set(SIZES) == set(load_languages())
+
+
+def test_sizes_are_at_the_pinned_revision():
+    from stressonnx.registry import HF_REPO_REVISION
+    sizes = json.loads((ROOT / "stressonnx" / "model_sizes.json").read_text(encoding="utf-8"))
+    assert sizes["revision"] == HF_REPO_REVISION
+
+
+@pytest.mark.parametrize("model", sorted(MODEL_REGISTRY))
+def test_sizes_cover_every_model_and_language(model):
+    missing = sorted(lang for lang in MODEL_REGISTRY[model].langs if model not in SIZES.get(lang, {}))
+    assert not missing, f"{model}: no size for {missing}"
+
+
+def test_smallest_ranks_by_size(monkeypatch):
+    from stressonnx import pipeline
+    fake = {"ru": {"ruaccent": 30, "simple": 20, "kubataba": 5, "silero": 10, "stressrnn": 40}}
+    monkeypatch.setattr(pipeline, "MODEL_SIZES", fake)
+    assert pipeline._smallest_order("ru") == ("kubataba", "silero", "simple", "ruaccent", "stressrnn")
+    assert StressPipeline()._resolve("ru", None, "smallest")[1] == "kubataba"
+
+
+def test_smallest_for_ru_is_the_smallest_download():
+    assert StressPipeline()._resolve("ru", None, "smallest")[1] == min(SIZES["ru"], key=SIZES["ru"].get)
+    assert min(SIZES["ru"], key=SIZES["ru"].get) == "stressrnn"
 
 
 def _accuracy_cases():

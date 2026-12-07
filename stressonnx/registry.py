@@ -147,13 +147,6 @@ _HOMOSOLVER_FILES = [
     "homophrases.json.gz",
 ]
 
-# Homographs left unstressed (and without е→ё) by a ru bundle that predates
-# the homosolver
-_SKIP_FILES = [
-    "skip_stress_words.txt.gz",
-    "skip_yo_words.txt.gz",
-]
-
 # Files for the stressrnn family
 _STRESSRNN_FILES = [
     "model.onnx",
@@ -361,9 +354,9 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
 }
 
 #: Default model-id for each language tag: the highest-quality model that
-#: serves the language (ruaccent > silero > simple).  ``kubataba`` is
-#: opt-in only: it never wins a default, a ``prefer=`` strategy or the
-#: fallback chain.
+#: serves the language (ruaccent > silero > simple).  ``kubataba`` never
+#: wins a default, ``prefer="best"``, ``prefer="fast"`` or the fallback
+#: chain; ``prefer="smallest"`` ranks every model by its download size.
 DEFAULT_MODEL: dict = {}
 # Build defaults: RUACCENT_LANGS → ruaccent-silero, SILERO_LANGS → silero,
 # SIMPLE_LANGS → simple (do not overwrite a higher-priority entry).

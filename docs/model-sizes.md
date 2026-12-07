@@ -52,11 +52,25 @@ Units: 1 MB is 10⁶ bytes and 1 kB is 10³ bytes. "No file" means that the lang
 | uz-Latn | 17.1 kB |  |  |
 | xal | no file |  |  |
 
-The `ruaccent` size is the fp32 pipeline with the `turbo3.1` homograph model. `ruaccent-silero` downloads the `ruaccent` files and the `silero` files of `ru`.
+The `ruaccent` size is the fp32 pipeline with the `turbo3.1` homograph model.
+
+The other models serve `ru` or `uk` only:
+
+| Model | Language | Size |
+| :--- | :--- | ---: |
+| `stressrnn` | ru | 598.7 kB |
+| `kubataba` | ru | 30.9 MB |
+| `ruaccent-int8` | ru | 144.3 MB |
+| `ruaccent-silero-int8` | ru | 192.6 MB |
+| `ruaccent-silero` | ru | 548.9 MB |
+| `ruaccent-big-poetry` | ru | 853.0 MB |
+| `uk-accentor` | uk | 44.9 MB |
+
+The `ruaccent-silero` size is the total of the `ruaccent` files and the `silero` files of `ru`. The `-int8` sizes use the int8 stress-usage and homograph models.
 
 ## `prefer="smallest"`
 
-`prefer="smallest"` orders the models of a language by the size in this table and takes the smallest download. It does not order by memory after the load: the `ru` `simple` vocabulary is the smallest download, but it uses more memory than the `silero` model when loaded (see [Language guide](languages.md#russian-ru)).
+`prefer="smallest"` orders all the models of a language by the sizes on this page and takes the smallest download. For `ru`, this is `stressrnn`. It does not order by memory after the load: the `ru` `simple` vocabulary is a smaller download than the `silero` model, but it uses more memory than the `silero` model when loaded (see [Language guide](languages.md#russian-ru)).
 
 To write `stressonnx/model_sizes.json` again after a change of the model revision:
 
@@ -68,7 +82,6 @@ The script reads the file sizes from the Hugging Face Hub and downloads no model
 
 ## Limits
 
-- `model_sizes.json` has no size for `stressrnn`, `uk-accentor`, `kubataba` and the `-int8` and `big-poetry` variants of `ruaccent`. `prefer=` never picks these models.
 - This page gives no timing. See [First-call time](load-time.md).
 
 ---

@@ -10,7 +10,7 @@ SIZES = Path(__file__).resolve().parents[2] / "stressonnx" / "model_sizes.json"
 MODELS = ("simple", "silero", "ruaccent")
 
 pairs = [(f"{lang} {model}", b) for lang, by_model in json.loads(SIZES.read_text(encoding="utf-8"))["bytes"].items()
-         for model, b in by_model.items() if b]
+         for model, b in by_model.items() if b and model in MODELS]
 data = dict(sorted(pairs, key=lambda p: p[1]))
 
 

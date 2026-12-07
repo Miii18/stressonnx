@@ -10,9 +10,7 @@ heads. Pipeline:
 
 For ``ru`` the homograph resolver (:mod:`._silero_homosolver`) runs first and
 fixes the stress (and ё) of every dictionary homograph from its context; the
-accentor then leaves those words stressed as resolved.  A ru bundle without
-the resolver logs a warning and leaves the homographs of its skip lists
-unstressed.
+accentor then leaves those words stressed as resolved.
 
 A bundle with a dictionary layer (``be``) reads it before the exceptions
 table and the model; the spellings the dictionary source lists with several
@@ -21,7 +19,6 @@ bundle carries them, and to the model otherwise.
 """
 import gzip
 import json
-import os
 import re
 
 import numpy as np
@@ -31,21 +28,16 @@ from stressonnx._common import _PO_ADVERBS, _RE_RU_COND, _RU_VOWELS, _softmax, l
 from stressonnx.backends._homograph_rules import HomographRules
 from stressonnx.backends._silero_homosolver import HomoSolver
 from stressonnx.backends._base import MarkingModel
-from stressonnx.download import LOG, _download_files
+from stressonnx.download import _download_files
 from stressonnx.langs import resolve_lang
 from stressonnx.registry import (
-    HF_REPO_REVISION,
     SILERO_LANGS,
     _DICTIONARY_FILE,
     _HOMOGRAPH_FILE,
     _HOMOSOLVER_FILES,
     _SILERO_FILES,
-    _SKIP_FILES,
     hf_dir,
 )
-
-#: Bundles already reported as lacking the homograph resolver
-_WARNED_NO_HOMOSOLVER: set = set()
 
 #: Characters that end a clause: the homograph rules read no word across them
 _CLAUSE_END = frozenset('.,;:!?»«()"—–')
@@ -86,28 +78,6 @@ def _load_dictionary(path: str) -> dict:
             w, o = line.split("\t")
             d[w] = int(o)
     return d
-
-
-def _load_set(path: str) -> set:
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        return {x for x in fh.read().split("\n") if x}
-
-
-def _warn_no_homosolver(subdir: str, cache_dir: str | None) -> None:
-    where = os.path.join(cache_dir, subdir) if cache_dir else f"{subdir}@{HF_REPO_REVISION[:12]}"
-    if where in _WARNED_NO_HOMOSOLVER:
-        return
-    _WARNED_NO_HOMOSOLVER.add(where)
-    if cache_dir:
-        fix = (f"delete {where} so that model revision {HF_REPO_REVISION[:12]} "
-               "is fetched, or point cache_dir at a copy of that revision")
-    else:
-        fix = "upgrade stressonnx to a release whose pinned model revision has them"
-    LOG.warning(
-        "silero bundle %s has no homograph resolver (missing: %s); dictionary "
-        "homographs stay unstressed. To fix, %s.",
-        where, ", ".join(_HOMOSOLVER_FILES), fix,
-    )
 
 
 class SileroStressor(MarkingModel):
@@ -155,19 +125,10 @@ class SileroStressor(MarkingModel):
 
         self._has_yo: bool = meta.get("has_yo", self.lang == "ru")
 
-        # ru resolves homographs; a bundle from before the resolver leaves
-        # them unstressed through its skip lists instead of guessing
         self._homosolver: HomoSolver | None = None
-        self._skip_stress: set = set()
-        self._skip_yo: set = set()
         if "homosolver" in meta:
             homo_files = _download_files(subdir, _HOMOSOLVER_FILES, self._cache_dir, model_id=self._model_id)
             self._homosolver = HomoSolver(homo_files, meta["homosolver"])
-        elif self._has_yo:
-            _warn_no_homosolver(subdir, self._cache_dir)
-            skip = _download_files(subdir, _SKIP_FILES, self._cache_dir, model_id=self._model_id)
-            self._skip_stress = _load_set(skip["skip_stress_words.txt.gz"])
-            self._skip_yo = _load_set(skip["skip_yo_words.txt.gz"])
         alpha = meta.get("alpha")
         if alpha:
             escaped = re.escape("".join(sorted(set(alpha))))
@@ -400,8 +361,7 @@ class SileroStressor(MarkingModel):
         dictionary homographs from context, ё in the input is stressed
         directly (ё is inherently stressed in Russian orthography), and the
         model's е→ё prediction is applied only where it agrees with the
-        stress position.  Skip lists apply only to a ru bundle without the
-        homosolver.  For ``uk``/``be`` every ё and homograph branch is
+        stress position.  For ``uk``/``be`` every ё and homograph branch is
         inert and the same loop reduces to the plain decode.
         """
         self._ensure_loaded()
@@ -444,14 +404,9 @@ class SileroStressor(MarkingModel):
                 )
                 continue
 
-            base_word = clean_word.replace("ё", "е") if with_yo else clean_word
-
             if with_yo and "ё" in raw_lower:
                 # ё is inherently stressed — mark each ё the input already has
-                if base_word not in self._skip_stress:
-                    marks.extend(
-                        start + i for i, c in enumerate(raw_lower) if c == "ё"
-                    )
+                marks.extend(start + i for i, c in enumerate(raw_lower) if c == "ё")
                 continue
 
             ordinal = None
@@ -473,9 +428,7 @@ class SileroStressor(MarkingModel):
                 continue
 
             stressed_vowel_ids = [int(stress_preds[wi])]
-            set_stress = (
-                stress_probs[wi] > 0.5 and base_word not in self._skip_stress
-            )
+            set_stress = stress_probs[wi] > 0.5
             yo_vowel_ids = [int(yo_preds[wi])] if with_yo else []
 
             stress_positions, yo_positions, num_vowels, first_vowel_pos = (
@@ -487,7 +440,7 @@ class SileroStressor(MarkingModel):
 
             # е→ё restoration: only where the yo prediction lands on the
             # predicted stress position (ё must carry the stress)
-            if with_yo and yo_probs[wi] > 0.5 and base_word not in self._skip_yo:
+            if with_yo and yo_probs[wi] > 0.5:
                 yo_out.extend(
                     start + p
                     for p in yo_positions
