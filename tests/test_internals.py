@@ -2,7 +2,7 @@
 network access or loaded ONNX models.
 
 Covers: _plus_to_diacritic, _ruaccent_norm, _delete_spaces_before_punc,
-_fix_capital, _ruaccent_split_by_words, _ruaccent_split_by_sentences,
+_fix_capital, _ruaccent_split_by_words,
 RuAccentStressor._has_punct, RuAccentStressor._count_vowels.
 """
 import pytest
@@ -150,33 +150,6 @@ def test_split_by_words_dash_normalised():
     # " - " (em-dash context) becomes " ~ " internally then back
     words, rem = _ruaccent_split_by_words("кот - собака")
     assert len(words) > 0
-
-
-# ---------------------------------------------------------------------------
-# _ruaccent_split_by_sentences
-# ---------------------------------------------------------------------------
-
-def test_split_by_sentences_no_razdel():
-    """Without razdel installed, returns single-element list."""
-    import sys, types
-    # Temporarily hide razdel if present
-    razdel_backup = sys.modules.pop("razdel", None)
-    try:
-        from stressonnx.backends.ruaccent import _ruaccent_split_by_sentences
-        result = _ruaccent_split_by_sentences("Привет мир. Пока мир.")
-        assert isinstance(result, list)
-        assert len(result) >= 1
-    finally:
-        if razdel_backup is not None:
-            sys.modules["razdel"] = razdel_backup
-
-
-def test_split_by_sentences_single():
-    from stressonnx.backends.ruaccent import _ruaccent_split_by_sentences
-    result = _ruaccent_split_by_sentences("Привет мир")
-    assert isinstance(result, list)
-    assert len(result) >= 1
-    assert "Привет мир" in " ".join(result)
 
 
 # ---------------------------------------------------------------------------

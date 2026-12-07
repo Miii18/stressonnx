@@ -221,24 +221,6 @@ def _ruaccent_split_by_words(string: str):
     return valid_words, rem
 
 
-def _ruaccent_split_by_sentences(text: str) -> list:
-    """Split *text* into sentences using razdel if available, else return as-is."""
-    try:
-        from razdel import sentenize
-        from razdel.substring import Substring
-        sentences = list(sentenize(text))
-        if not sentences:
-            return []
-        result = [
-            text[l.stop:r.start] + r.text if l.stop != r.start else r.text
-            for l, r in zip([Substring(0, 0, "")] + sentences, sentences)
-        ]
-        result[-1] = result[-1] + text[sentences[-1].stop:]
-        return result
-    except ImportError:
-        return [text]
-
-
 def _unmarked(text: str) -> tuple[str, list]:
     """*text* composed and without stress marks, and the offset in *text* of each character.
 
@@ -706,13 +688,7 @@ class RuAccentStressor(MarkingModel):
         base, origin = _unmarked(text)
         kept = [i for i, c in enumerate(base) if _ruaccent_norm(c)]
         norm = "".join(base[i] for i in kept).translate(_DELETED_WHITESPACE)
-        marks, yo = [], []
-        start = 0
-        for sentence in _ruaccent_split_by_sentences(norm):
-            sentence_marks, sentence_yo = self._process_sentence(sentence)
-            marks += [start + o for o in sentence_marks]
-            yo += [start + o for o in sentence_yo]
-            start += len(sentence)
+        marks, yo = self._process_sentence(norm)
         whole = _whole_words(base, kept, norm)
         marks = [kept[o] for o in marks if o in whole]
         if self._silero is not None:

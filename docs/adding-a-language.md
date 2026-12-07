@@ -107,10 +107,6 @@ The class must satisfy the `StressorBackend` protocol: `__call__`, `mark_offsets
 - The tests pass.
 - [Supported languages](supported-languages.md) and [Model reference](models.md) name the language or the model.
 
-## Limits
-
-- `export/verify_e2e.py` does not start, because it imports `stressonnx.accentor` (#200).
-
 ---
 
 [← Language files](language-files.md) · [Home](index.md) · [Credits and licences →](credits.md)
