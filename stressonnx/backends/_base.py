@@ -1,12 +1,31 @@
 """Lazy model loading and the mark-offset interface of every backend."""
 import threading
+import zlib
+
+from onnxruntime.capi import onnxruntime_pybind11_state as _ort_state
 
 from stressonnx.errors import ModelDownloadError, ModelLoadError
 from stressonnx.notation import composed, drop_marked_words, in_form_of, render_marks
 
+# Failures of files on disk.  ImportError, TypeError and other programming
+# errors are not in this list: they must not start the fallback chain.
+LOAD_FAILURES = (
+    OSError,  # unreadable file, bad gzip
+    EOFError,  # truncated gzip
+    MemoryError,  # transient: heals after the retry delay
+    ValueError,  # bad JSON, bad UTF-8
+    zlib.error,
+    _ort_state.InvalidProtobuf,
+    _ort_state.InvalidGraph,
+    _ort_state.Fail,
+    _ort_state.NoSuchFile,
+    _ort_state.RuntimeException,
+    _ort_state.InvalidArgument,
+)
+
 
 class LazyModel:
-    """Loads the model on first use; a subclass sets ``_model_id`` and defines ``_load``."""
+    """Loads the model on first use; a subclass sets ``_model_id`` (the registry key) and defines ``_load``."""
 
     _model_id: str
 
@@ -16,7 +35,7 @@ class LazyModel:
         self._load_lock = threading.Lock()
 
     def _ensure_loaded(self) -> None:
-        # Any failure on files already on disk becomes ModelLoadError, so the
+        # A failure on files already on disk becomes ModelLoadError, so the
         # fallback chain engages on a corrupt cache too.
         if self._loaded:
             return
@@ -27,7 +46,7 @@ class LazyModel:
                 self._load()
             except (ModelDownloadError, ModelLoadError):
                 raise
-            except Exception as exc:
+            except LOAD_FAILURES as exc:
                 raise ModelLoadError(self._model_id, exc) from exc
             self._loaded = True
 

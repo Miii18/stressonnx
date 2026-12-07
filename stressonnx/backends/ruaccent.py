@@ -355,6 +355,7 @@ class RuAccentStressor(MarkingModel):
         omograph: str = "turbo3.1",
         fill: str | None = None,
         precision: str = "fp32",
+        model_id: str = "ruaccent",
     ) -> None:
         super().__init__(cache_dir)
         if omograph not in OMOGRAPH_MODELS:
@@ -366,7 +367,7 @@ class RuAccentStressor(MarkingModel):
             raise ValueError(f"fill must be one of {sorted(f for f in FILLS if f)} or None, not {fill!r}")
         self._omograph_dir = OMOGRAPH_MODELS[omograph]
         self._fill = fill
-        self._model_id = ("ruaccent-silero" if fill else "ruaccent") + ("-int8" if precision == "int8" else "")
+        self._model_id = model_id
         self._silero = None
 
     def _load(self) -> None:

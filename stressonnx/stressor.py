@@ -49,15 +49,15 @@ def make_stressor(
 
     if entry.family == "ruaccent":
         return RuAccentStressor(cache_dir=cache_dir, omograph=entry.variant, fill=entry.fill,
-                                precision=entry.precision)
+                                precision=entry.precision, model_id=model)
     if entry.family == "silero":
-        return SileroStressor(lang=lang, cache_dir=cache_dir)
+        return SileroStressor(lang=lang, cache_dir=cache_dir, model_id=model)
     if entry.family == "simple":
-        return SimpleStressor(lang=lang, cache_dir=cache_dir)
+        return SimpleStressor(lang=lang, cache_dir=cache_dir, model_id=model)
     if entry.family == "stressrnn":
-        return StressRnnStressor(cache_dir=cache_dir)
+        return StressRnnStressor(cache_dir=cache_dir, model_id=model)
     if entry.family == "kubataba":
-        return KubatabaStressor(cache_dir=cache_dir)
+        return KubatabaStressor(cache_dir=cache_dir, model_id=model)
     if entry.family == "uk_accentor":
-        return UkAccentorStressor(cache_dir=cache_dir)
+        return UkAccentorStressor(cache_dir=cache_dir, model_id=model)
     raise ValueError(f"Internal error: unknown family {entry.family!r}.")

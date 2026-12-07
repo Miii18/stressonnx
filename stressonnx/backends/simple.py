@@ -201,10 +201,9 @@ class SimpleStressor(MarkingModel):
         Hugging Face cache).
     """
 
-    _model_id = "simple"
-
-    def __init__(self, lang: str, cache_dir: str | None = None) -> None:
+    def __init__(self, lang: str, cache_dir: str | None = None, model_id: str = "simple") -> None:
         super().__init__(cache_dir)
+        self._model_id = model_id
         lang = resolve_lang(lang, SIMPLE_LANGS)
         self.lang = lang
         spec = LANGUAGES[lang]
@@ -231,7 +230,7 @@ class SimpleStressor(MarkingModel):
         if self._hf_lang is None:
             self._vocab: dict = {}
             return
-        data = _download_files(self._hf_lang, _SIMPLE_FILES, self._cache_dir, model_id="simple")
+        data = _download_files(self._hf_lang, _SIMPLE_FILES, self._cache_dir, model_id=self._model_id)
         self._vocab = self._usable(_load_vocab(data["vocab.gz"]))
         for word in self._vocab_drop:
             self._vocab.pop(word, None)

@@ -113,16 +113,15 @@ class UkAccentorStressor(MarkingModel):
 
     lang = "uk"
 
-    _model_id = "uk-accentor"
-
-    def __init__(self, cache_dir: str | None = None) -> None:
+    def __init__(self, cache_dir: str | None = None, model_id: str = "uk-accentor") -> None:
         super().__init__(cache_dir)
+        self._model_id = model_id
 
     def _load(self) -> None:
         from tokenizers import Tokenizer
 
         data = _download_files(hf_dir(self.lang, "uk_accentor"), _UK_ACCENTOR_FILES,
-                               self._cache_dir, model_id="uk-accentor")
+                               self._cache_dir, model_id=self._model_id)
         self._tokenizer = _encoder(Tokenizer.from_file(data["tokenizer.json"]))
         with open(data["tokenizer.json"], encoding="utf-8") as fh:
             self._tokenizer_pieces = [piece for piece, _ in json.load(fh)["model"]["vocab"]]
