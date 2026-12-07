@@ -8,7 +8,8 @@ import urllib.request
 import numpy as np
 import pytest
 
-from stressonnx import make_stressor, stress, to_plus_notation
+from stressonnx import stress, to_plus_notation
+from stressonnx.stressor import make_stressor
 from stressonnx._common import _UNSTRESSED_HYPHEN_CLITICS
 
 # russtress (Ponomareva et al. 2017) carries no license: fetched, never committed
@@ -70,7 +71,7 @@ def russtress_windows(reference_ru):
 
 def test_stress_simple_matches_silero():
     """Exact match against SimpleAccentor for a sample of langs (plus notation)."""
-    from stressonnx import stress, to_plus_notation
+    from stressonnx import stress
     from silero_stress.simple_accentor import SimpleAccentor
 
     # (stressonnx tag, silero_stress code).  Georgian is deliberately

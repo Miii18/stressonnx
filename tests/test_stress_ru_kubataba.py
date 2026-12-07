@@ -9,15 +9,9 @@ import unicodedata
 
 import pytest
 
-from stressonnx import (
-    DEFAULT_MODEL,
-    FALLBACK_PRIORITY,
-    MODEL_REGISTRY,
-    KubatabaStressor,
-    analyze,
-    make_stressor,
-    stress,
-)
+from stressonnx import DEFAULT_MODEL, FALLBACK_PRIORITY, MODEL_REGISTRY, analyze, stress
+from stressonnx.backends import KubatabaStressor
+from stressonnx.stressor import make_stressor
 from stressonnx.pipeline import StressPipeline
 from stressonnx.registry import hf_dir
 

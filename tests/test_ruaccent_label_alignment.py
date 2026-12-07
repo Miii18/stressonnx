@@ -8,7 +8,7 @@ scoring campaign (``wikt-ru:<n>`` row ids), never from the model output.
 """
 import pytest
 
-from stressonnx import make_stressor
+from stressonnx.stressor import make_stressor
 from stressonnx.backends.ruaccent import _ruaccent_split_by_words
 
 from tests.test_ruaccent_silero_fill import ordinals_by_token

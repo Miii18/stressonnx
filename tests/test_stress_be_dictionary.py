@@ -14,7 +14,7 @@ import unicodedata
 
 import pytest
 
-from stressonnx import make_stressor
+from stressonnx.stressor import make_stressor
 from stressonnx.download import _download_files
 from stressonnx.registry import hf_dir
 

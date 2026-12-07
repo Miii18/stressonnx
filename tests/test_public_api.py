@@ -1,6 +1,30 @@
+import inspect
+import re
+from pathlib import Path
+from types import MappingProxyType
+
 import pytest
 
 import stressonnx
+from stressonnx import backends
+
+DOCS_USAGE = Path(__file__).parent.parent / "docs" / "usage.md"
+
+PUBLIC_NAMES = {
+    "stress", "stress_batch", "analyze", "warm_up", "StressPipeline", "StressResult",
+    "StressedWord", "StressonnxError", "UnsupportedLanguageError", "UnknownModelError",
+    "ModelDownloadError", "ModelLoadError", "MODEL_REGISTRY", "DEFAULT_MODEL", "ALL_LANGS",
+    "FALLBACK_PRIORITY", "SCRIPT_VOWELS", "lang_to_script", "resolve_lang", "to_plus_notation",
+    "has_stress_mark",
+}
+
+REMOVED_NAMES = {
+    "KubatabaStressor", "SileroStressor", "SimpleStressor", "RuAccentStressor",
+    "StressRnnStressor", "UkAccentorStressor", "make_stressor", "RUACCENT_LANGS",
+    "SILERO_LANGS", "SIMPLE_LANGS", "STRESSRNN_LANGS", "UK_ACCENTOR_LANGS", "LANG_SCRIPT",
+    "StressNotation", "Script", "ModelEntry", "StressorBackend", "DEFAULT_PIPELINE",
+    "STRESS_TOKEN",
+}
 
 
 def test_script_vowels_public():
@@ -13,28 +37,67 @@ def test_script_vowels_public():
 
 
 def test_resolve_lang_public():
-    from stressonnx import resolve_lang
-    assert resolve_lang("uk-UA", stressonnx.ALL_LANGS) == "uk"
+    assert stressonnx.resolve_lang("uk-UA") == "uk"
+    assert list(inspect.signature(stressonnx.resolve_lang).parameters) == ["lang"]
+
+
+def test_all_langs_is_a_frozenset():
+    assert isinstance(stressonnx.ALL_LANGS, frozenset)
+    assert {"ru", "uk", "be"} <= stressonnx.ALL_LANGS
+
+
+def test_script_vowels_is_read_only():
+    assert isinstance(stressonnx.SCRIPT_VOWELS, MappingProxyType)
+    with pytest.raises(TypeError):
+        stressonnx.SCRIPT_VOWELS["latin"] = frozenset()
+
+
+def test_all_is_the_agreed_set():
+    assert set(stressonnx.__all__) == PUBLIC_NAMES
+    assert len(stressonnx.__all__) == len(PUBLIC_NAMES)
+    for name in stressonnx.__all__:
+        assert getattr(stressonnx, name) is not None
+
+
+@pytest.mark.parametrize("name", sorted(REMOVED_NAMES))
+def test_removed_names_are_not_at_the_root(name):
+    assert not hasattr(stressonnx, name)
+
+
+def test_removed_names_stay_importable_from_their_modules():
+    from stressonnx.backends import SileroStressor, SimpleStressor
+    from stressonnx.notation import STRESS_TOKEN
+    from stressonnx.pipeline import DEFAULT_PIPELINE
+    from stressonnx.registry import LANG_SCRIPT, SILERO_LANGS
+    from stressonnx.stressor import make_stressor
+    assert SILERO_LANGS == {"ru", "uk", "be"}
+    assert callable(make_stressor) and STRESS_TOKEN == "\u0301"
+    assert isinstance(DEFAULT_PIPELINE, stressonnx.StressPipeline)
+    assert LANG_SCRIPT["ru"] == "cyrillic" and SileroStressor and SimpleStressor
+
+
+def test_stress_result_has_no_text_alias():
+    assert not hasattr(stressonnx.StressResult, "text")
+
+
+def test_docs_list_exactly_the_public_names():
+    section = DOCS_USAGE.read_text(encoding="utf-8").split("## Public names", 1)[1]
+    section = re.split(r"^## ", section, flags=re.M)[0]
+    documented = set(re.findall(r"^\| `([A-Za-z_]+)(?:\(\))?` \|", section, flags=re.M))
+    assert documented == set(stressonnx.__all__)
 
 
 def test_public_names_have_no_underscore():
     assert not [n for n in stressonnx.__all__ if n.startswith("_")]
 
 
-def test_silero_names():
-    assert stressonnx.SILERO_LANGS == {"ru", "uk", "be"}
-    assert "SileroStressor" in stressonnx.__all__
-    assert not hasattr(stressonnx, "MAIN_LANGS")
-    assert not hasattr(stressonnx, "_SileroStressor")
-
-
 @pytest.mark.parametrize("cls", [
-    stressonnx.KubatabaStressor, stressonnx.RuAccentStressor, stressonnx.SileroStressor,
-    stressonnx.SimpleStressor, stressonnx.StressRnnStressor, stressonnx.UkAccentorStressor,
+    backends.KubatabaStressor, backends.RuAccentStressor, backends.SileroStressor,
+    backends.SimpleStressor, backends.StressRnnStressor, backends.UkAccentorStressor,
 ])
 def test_every_backend_has_the_offset_interface(cls):
     assert callable(cls.mark_offsets) and callable(cls.render)
-    assert cls.mark_offsets is not stressonnx.backends._base.MarkingModel.mark_offsets \
+    assert cls.mark_offsets is not backends._base.MarkingModel.mark_offsets \
         or hasattr(cls, "_composed_mark_offsets")
 
 

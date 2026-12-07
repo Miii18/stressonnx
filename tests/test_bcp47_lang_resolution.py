@@ -9,8 +9,8 @@ full resolution path without downloading anything.
 import pytest
 
 from stressonnx.errors import UnsupportedLanguageError
-from stressonnx.langs import resolve_lang
-from stressonnx.registry import ALL_LANGS, DEFAULT_MODEL, LANG_SCRIPT, lang_to_script
+from stressonnx.langs import resolve_in, resolve_lang
+from stressonnx.registry import DEFAULT_MODEL, LANG_SCRIPT, lang_to_script
 from stressonnx.stressor import make_stressor
 
 
@@ -33,25 +33,25 @@ from stressonnx.stressor import make_stressor
     ("ru_RU", "ru"),
 ])
 def test_resolve_lang_regional_and_case_variants(tag, expected):
-    assert resolve_lang(tag, ALL_LANGS) == expected
+    assert resolve_lang(tag) == expected
 
 
 def test_resolve_lang_bare_script_ambiguous_tag_unresolved():
     """'az' alone must not silently guess a script."""
     with pytest.raises(UnsupportedLanguageError):
-        resolve_lang("az", ALL_LANGS)
+        resolve_lang("az")
 
 
 def test_resolve_lang_unsupported_tag_raises_typed_error():
     with pytest.raises(UnsupportedLanguageError) as exc_info:
-        resolve_lang("xx-XX", ALL_LANGS)
+        resolve_lang("xx-XX")
     assert exc_info.value.lang == "xx-XX"
     assert "xx-XX" in str(exc_info.value)
 
 
 def test_resolve_lang_accepts_dict_supported():
     # LANG_SCRIPT is a dict keyed by canonical tag, not a bare set.
-    assert resolve_lang("ru-RU", LANG_SCRIPT) == "ru"
+    assert resolve_in("ru-RU", LANG_SCRIPT) == "ru"
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +142,7 @@ def test_default_model_keys_are_canonical_tags_only():
 @pytest.mark.parametrize("bad", [None, 5, 3.14, ["ru"]])
 def test_resolve_lang_non_str_raises_typed_error(bad):
     with pytest.raises(UnsupportedLanguageError):
-        resolve_lang(bad, ALL_LANGS)
+        resolve_lang(bad)
 
 
 def test_lang_to_script_none_raises_typed_error():
@@ -176,17 +176,17 @@ def test_lang_to_script_none_is_also_plain_valueerror():
 @pytest.mark.parametrize("tag", ["ru-Latn", "kk-Latn", "uk-Latn", "uz-Arab"])
 def test_resolve_lang_wrong_script_subtag_raises_not_bare_fallback(tag):
     with pytest.raises(UnsupportedLanguageError):
-        resolve_lang(tag, ALL_LANGS)
+        resolve_lang(tag)
 
 
 def test_resolve_lang_correct_script_subtag_with_region_still_resolves():
-    assert resolve_lang("az-Cyrl-AZ", ALL_LANGS) == "az-Cyrl"
+    assert resolve_lang("az-Cyrl-AZ") == "az-Cyrl"
 
 
 def test_resolve_lang_region_not_script_still_resolves_to_bare():
     # "RU" is a 2-letter region subtag, not a 4-letter script subtag, so the
     # bare-language fallback still applies here.
-    assert resolve_lang("ru-RU", ALL_LANGS) == "ru"
+    assert resolve_lang("ru-RU") == "ru"
 
 
 def test_make_stressor_wrong_script_subtag_raises():
@@ -263,7 +263,7 @@ def test_pipeline_stress_routes_regional_tag_to_normalized_backend(monkeypatch):
     ("lv-Latn-LV", "lv"),
 ])
 def test_resolve_lang_own_script_subtag_resolves_to_bare_language(tag, expected):
-    assert resolve_lang(tag, ALL_LANGS) == expected
+    assert resolve_lang(tag) == expected
 
 
 def test_stress_accepts_own_script_subtag():

@@ -12,7 +12,8 @@ import unicodedata
 
 import pytest
 
-from stressonnx import STRESS_TOKEN, analyze, stress
+from stressonnx import analyze, stress
+from stressonnx.notation import STRESS_TOKEN
 from stressonnx.download import _download_files
 from stressonnx.registry import hf_dir
 

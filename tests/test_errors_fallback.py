@@ -16,7 +16,7 @@ from stressonnx import (
     UnsupportedLanguageError,
     stress,
 )
-from stressonnx import DEFAULT_PIPELINE
+from stressonnx.pipeline import DEFAULT_PIPELINE
 
 
 def test_exception_hierarchy():
@@ -48,7 +48,7 @@ def test_download_failure_propagates_without_fallback(monkeypatch):
         raise OSError("simulated outage")
 
     monkeypatch.setattr(download, "hf_hub_download", _boom)
-    stressonnx.DEFAULT_PIPELINE._singletons.clear()
+    stressonnx.pipeline.DEFAULT_PIPELINE._singletons.clear()
     with pytest.raises(ModelDownloadError) as excinfo:
         stress("привет", "ru")
     assert excinfo.value.model_id == "ruaccent-silero"  # user-facing id, not the HF subdir
@@ -64,7 +64,7 @@ def test_fallback_walks_chain_and_warns(monkeypatch, caplog):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(download, "hf_hub_download", _fail_ruaccent)
-    stressonnx.DEFAULT_PIPELINE._singletons.clear()
+    stressonnx.pipeline.DEFAULT_PIPELINE._singletons.clear()
     with caplog.at_level(logging.WARNING, logger="stressonnx"):
         result = stress("красивый город", "ru", fallback=True)
     assert result == "краси́вый го́род"
@@ -76,7 +76,7 @@ def test_fallback_exhaustion_raises(monkeypatch):
         raise OSError("simulated outage")
 
     monkeypatch.setattr(download, "hf_hub_download", _boom)
-    stressonnx.DEFAULT_PIPELINE._singletons.clear()
+    stressonnx.pipeline.DEFAULT_PIPELINE._singletons.clear()
     with pytest.raises(ModelDownloadError):
         stress("привет", "ru", fallback=True)
 

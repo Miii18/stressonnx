@@ -7,7 +7,7 @@ from stressonnx.backends import (
     StressRnnStressor,
     UkAccentorStressor,
 )
-from stressonnx.registry import ALL_LANGS, DEFAULT_MODEL, MODEL_REGISTRY
+from stressonnx.registry import DEFAULT_MODEL, MODEL_REGISTRY
 from stressonnx.errors import UnknownModelError, UnsupportedLanguageError
 from stressonnx.langs import resolve_lang
 
@@ -26,7 +26,7 @@ def make_stressor(
     :class:`ValueError` when neither argument fixes the language.
     """
     if lang is not None:
-        lang = resolve_lang(lang, ALL_LANGS)
+        lang = resolve_lang(lang)
 
     if model is None:
         if lang is None:

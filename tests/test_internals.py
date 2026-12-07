@@ -55,7 +55,7 @@ def test_plus_to_diacritic_roundtrip():
 # ---------------------------------------------------------------------------
 
 def test_ruaccent_norm_strips_soft_sign():
-    from stressonnx.backends.ruaccent import _ruaccent_norm, _RE_RUACCENT_NORM
+    from stressonnx.backends.ruaccent import _ruaccent_norm
     # norm strips chars matched by _RE_RUACCENT_NORM (e.g. combining chars)
     clean = _ruaccent_norm("приве́т")   # combining acute stripped
     assert "́" not in clean
@@ -191,13 +191,13 @@ def test_count_vowels_yo():
 # ---------------------------------------------------------------------------
 
 def test_make_stressor_silero_wrong_lang():
-    from stressonnx import make_stressor
+    from stressonnx.stressor import make_stressor
     with pytest.raises(ValueError, match="does not support language"):
         make_stressor(model="silero", lang="kk")
 
 
 def test_make_stressor_ruaccent_wrong_lang():
-    from stressonnx import make_stressor
+    from stressonnx.stressor import make_stressor
     with pytest.raises(ValueError, match="does not support language"):
         make_stressor(model="ruaccent", lang="uk")
 

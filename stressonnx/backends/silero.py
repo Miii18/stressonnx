@@ -17,7 +17,7 @@ from stressonnx.backends._homograph_rules import HomographRules
 from stressonnx.backends._silero_homosolver import HomoSolver
 from stressonnx.backends._base import MarkingModel, onnx_session
 from stressonnx.download import _download_files
-from stressonnx.langs import resolve_lang
+from stressonnx.langs import resolve_in
 from stressonnx.notation import plus_offsets
 from stressonnx.registry import (
     SILERO_LANGS,
@@ -47,7 +47,7 @@ class SileroStressor(MarkingModel):
     def __init__(self, lang: str, cache_dir: str | None = None, model_id: str = "silero") -> None:
         super().__init__(cache_dir)
         self._model_id = model_id
-        self.lang = resolve_lang(lang, SILERO_LANGS)
+        self.lang = resolve_in(lang, SILERO_LANGS)
 
     def _load(self) -> None:
         subdir = hf_dir(self.lang, "silero")

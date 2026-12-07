@@ -11,7 +11,7 @@ from pathlib import Path
 from stressonnx.errors import ModelDownloadError, ModelLoadError
 from stressonnx.langs import resolve_lang
 from stressonnx.notation import STRESS_TOKEN, _apply_notation, is_stress_base
-from stressonnx.registry import ALL_LANGS, DEFAULT_MODEL, FALLBACK_PRIORITY, LANGUAGES, MODEL_REGISTRY
+from stressonnx.registry import DEFAULT_MODEL, FALLBACK_PRIORITY, LANGUAGES, MODEL_REGISTRY
 from stressonnx.stressor import make_stressor
 
 LOG = logging.getLogger("stressonnx")
@@ -100,10 +100,6 @@ class StressResult:
     marked: str
     words: tuple
 
-    @property
-    def text(self) -> str:
-        return self.marked
-
 
 def _input_mark_offsets(text: str) -> list[int]:
     """Offsets of the vowels that *text* marks with U+0301 or with a ``+`` before them."""
@@ -123,9 +119,14 @@ def _input_mark_offsets(text: str) -> list[int]:
 
 
 class StressPipeline:
-    """A stressing engine with its own backend cache and failure policy."""
+    """A stressing engine with its own backend cache and failure policy.
 
-    def __init__(self, failure_cooldown_s: float = 30.0) -> None:
+    *cache_dir* is the directory for downloaded model files; ``None`` uses the
+    Hugging Face cache.
+    """
+
+    def __init__(self, failure_cooldown_s: float = 30.0, cache_dir: str | None = None) -> None:
+        self._cache_dir = cache_dir
         self._singletons: dict = {}
         self._failures: dict = {}
         self._cooldown = failure_cooldown_s
@@ -133,7 +134,7 @@ class StressPipeline:
 
 
     def _resolve(self, lang: str, model: str | None, prefer: str | None):
-        lang = resolve_lang(lang, ALL_LANGS)
+        lang = resolve_lang(lang)
         if model is not None and prefer is not None:
             raise ValueError(
                 f"Pass model= or prefer=, not both (got model={model!r}, prefer={prefer!r})."
@@ -165,7 +166,7 @@ class StressPipeline:
         key = (lang, resolved)
         with self._lock:
             if key not in self._singletons:
-                self._singletons[key] = make_stressor(model=model, lang=lang)
+                self._singletons[key] = make_stressor(model=model, lang=lang, cache_dir=self._cache_dir)
             return key, self._singletons[key]
 
 
@@ -282,13 +283,13 @@ class StressPipeline:
             ))
         return StressResult(original=text, marked=marked, words=tuple(words))
 
-    def warm_up(self, lang: str, model: str | None = None) -> None:
+    def warm_up(self, lang: str, model: str | None = None, prefer: str | None = None) -> None:
         """Download and load the model for *lang* ahead of the first request.
 
         A successful load also clears a remembered failure for the pair, so
         a service recovers after an operator repairs a corrupt cache.
         """
-        lang, model, resolved = self._resolve(lang, model, None)
+        lang, model, resolved = self._resolve(lang, model, prefer)
         key, backend = self._backend(lang, model, resolved)
         backend._ensure_loaded()
         self._failures.pop(key, None)
