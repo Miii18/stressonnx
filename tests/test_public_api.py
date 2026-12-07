@@ -15,7 +15,7 @@ PUBLIC_NAMES = {
     "StressedWord", "StressonnxError", "UnsupportedLanguageError", "UnknownModelError",
     "ModelDownloadError", "ModelLoadError", "MODEL_REGISTRY", "DEFAULT_MODEL", "ALL_LANGS",
     "FALLBACK_PRIORITY", "SCRIPT_VOWELS", "lang_to_script", "resolve_lang", "to_plus_notation",
-    "has_stress_mark",
+    "has_stress_mark", "StressSource",
 }
 
 REMOVED_NAMES = {
@@ -97,7 +97,7 @@ def test_public_names_have_no_underscore():
 ])
 def test_every_backend_has_the_offset_interface(cls):
     assert callable(cls.mark_offsets) and callable(cls.render)
-    assert cls.mark_offsets is not backends._base.MarkingModel.mark_offsets \
+    assert cls.sourced_mark_offsets is not backends._base.MarkingModel.sourced_mark_offsets \
         or hasattr(cls, "_composed_mark_offsets")
 
 

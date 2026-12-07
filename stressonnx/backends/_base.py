@@ -97,9 +97,18 @@ class MarkingModel(LazyModel):
 
     def mark_offsets(self, text: str) -> tuple[list, list]:
         """Offsets in *text* of the stressed characters and of each е that becomes ё."""
+        marks, yo = self.sourced_mark_offsets(text)
+        return list(marks), yo
+
+    def sourced_mark_offsets(self, text: str) -> tuple[dict, list]:
+        """:meth:`mark_offsets`, with each stress offset mapped to its source.
+
+        ``_composed_mark_offsets`` gives the marks as such a dict on NFC text.
+        """
         nfc, origin = composed(text)
         marks, yo = self._composed_mark_offsets(nfc)
-        return (drop_marked_words(text, [origin[o] for o in marks]),
+        sources = {origin[o]: source for o, source in marks.items()}
+        return ({o: sources[o] for o in drop_marked_words(text, list(sources))},
                 drop_marked_words(text, [origin[o] for o in yo]))
 
     def render(self, text: str, marks: list, yo: list) -> str:
