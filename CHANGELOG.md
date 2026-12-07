@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a91](https://github.com/TigreGotico/stressonnx/tree/0.0.3a91) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a90...0.0.3a91)
+
+**Merged pull requests:**
+
+- feat!: StressedWord.source tells where each stress came from [\#230](https://github.com/TigreGotico/stressonnx/pull/230) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a90](https://github.com/TigreGotico/stressonnx/tree/0.0.3a90) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a89...0.0.3a90)
@@ -368,10 +376,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a43...0.0.3a44)
 
-**Merged pull requests:**
-
-- refactor: drop private pipeline aliases from the package root [\#96](https://github.com/TigreGotico/stressonnx/pull/96) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [0.0.3a43](https://github.com/TigreGotico/stressonnx/tree/0.0.3a43) (2026-11-25)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a42...0.0.3a43)
@@ -379,10 +383,6 @@
 ## [0.0.3a42](https://github.com/TigreGotico/stressonnx/tree/0.0.3a42) (2026-11-25)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a41...0.0.3a42)
-
-**Merged pull requests:**
-
-- docs: short README, docs index, agent hints and accuracy plot [\#97](https://github.com/TigreGotico/stressonnx/pull/97) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a41](https://github.com/TigreGotico/stressonnx/tree/0.0.3a41) (2026-11-12)
 
