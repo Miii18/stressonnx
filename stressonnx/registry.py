@@ -354,9 +354,9 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
 }
 
 #: Default model-id for each language tag: the highest-quality model that
-#: serves the language (ruaccent > silero > simple).  ``kubataba`` never
-#: wins a default, ``prefer="best"``, ``prefer="fast"`` or the fallback
-#: chain; ``prefer="smallest"`` ranks every model by its download size.
+#: serves the language (ruaccent > silero > simple).  ``kubataba`` is
+#: opt-in only: it never wins a default, a ``prefer=`` strategy or the
+#: fallback chain.
 DEFAULT_MODEL: dict = {}
 # Build defaults: RUACCENT_LANGS → ruaccent-silero, SILERO_LANGS → silero,
 # SIMPLE_LANGS → simple (do not overwrite a higher-priority entry).

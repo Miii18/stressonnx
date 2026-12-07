@@ -70,7 +70,7 @@ The `ruaccent-silero` size is the total of the `ruaccent` files and the `silero`
 
 ## `prefer="smallest"`
 
-`prefer="smallest"` orders all the models of a language by the sizes on this page and takes the smallest download. For `ru`, this is `stressrnn`. It does not order by memory after the load: the `ru` `simple` vocabulary is a smaller download than the `silero` model, but it uses more memory than the `silero` model when loaded (see [Language guide](languages.md#russian-ru)).
+`prefer="smallest"` orders the `simple`, `silero`, `ruaccent` and `ruaccent-silero` models of a language by the sizes on this page and takes the smallest download. It never picks `stressrnn`, `kubataba`, `uk-accentor` or the `-int8` and `big-poetry` variants of `ruaccent`. It does not order by memory after the load: the `ru` `simple` vocabulary is the smallest download, but it uses more memory than the `silero` model when loaded (see [Language guide](languages.md#russian-ru)).
 
 To write `stressonnx/model_sizes.json` again after a change of the model revision:
 
