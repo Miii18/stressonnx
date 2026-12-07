@@ -63,52 +63,6 @@ def test_silero_ru_homograph_keeps_case(silero_ru):
     assert silero_ru("ВСЕ ЕЩЕ ИДЕТ ДОЖДЬ").startswith("ВСЁ́ ЕЩЁ́")
 
 
-def _stale_ru_bundle(tmp_path, model_cache_dir, skip_stress, skip_yo):
-    """A ru bundle as published before the homosolver: no resolver files,
-    skip lists instead."""
-    import gzip
-    import json
-    import shutil
-
-    from stressonnx.download import _download_files
-    from stressonnx.registry import _SILERO_FILES
-
-    current = _download_files("ru", _SILERO_FILES, model_cache_dir)
-    bundle = tmp_path / "ru"
-    bundle.mkdir()
-    for name in _SILERO_FILES:
-        if name != "meta.json":
-            shutil.copy(current[name], bundle / name)
-    with open(current["meta.json"]) as fh:
-        meta = json.load(fh)
-    meta.pop("homosolver", None)
-    (bundle / "meta.json").write_text(json.dumps(meta))
-    for name, words in (("skip_stress_words.txt.gz", skip_stress),
-                        ("skip_yo_words.txt.gz", skip_yo)):
-        with gzip.open(bundle / name, "wt", encoding="utf-8") as fh:
-            fh.write("\n".join(words))
-    return str(tmp_path)
-
-
-def test_silero_ru_bundle_without_homosolver_warns_and_skips(tmp_path, caplog, model_cache_dir):
-    import logging
-
-    from stressonnx import make_stressor
-
-    cache = _stale_ru_bundle(tmp_path, model_cache_dir, ["замок", "все"], ["все"])
-    with caplog.at_level(logging.WARNING, logger="stressonnx"):
-        stale = make_stressor(model="silero", lang="ru", cache_dir=cache)
-        out = stale("старинный замок стоит на горе, все пришли")
-        make_stressor(model="silero", lang="ru", cache_dir=cache)("замок")
-    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
-    assert len(warnings) == 1
-    assert "homosolver.onnx" in warnings[0] and f"delete {tmp_path}" in warnings[0]
-    # skip-list words stay unstressed (все has one vowel and is still stressed)
-    assert " замок " in out
-    assert "все́" in out and "всё" not in out
-    assert "стари́нный" in out
-
-
 def test_silero_ru_bundle_with_homosolver_does_not_warn(caplog, model_cache_dir):
     import logging
 

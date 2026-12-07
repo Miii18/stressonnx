@@ -147,13 +147,6 @@ _HOMOSOLVER_FILES = [
     "homophrases.json.gz",
 ]
 
-# Homographs left unstressed (and without е→ё) by a ru bundle that predates
-# the homosolver
-_SKIP_FILES = [
-    "skip_stress_words.txt.gz",
-    "skip_yo_words.txt.gz",
-]
-
 # Files for the stressrnn family
 _STRESSRNN_FILES = [
     "model.onnx",

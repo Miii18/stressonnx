@@ -53,7 +53,7 @@ def _best_order(lang: str):
 
 def _smallest_order(lang: str):
     sizes = MODEL_SIZES.get(lang, {})
-    return tuple(sorted(sizes, key=sizes.get))
+    return tuple(sorted((m for m in sizes if m in FALLBACK_PRIORITY), key=sizes.get))
 
 
 @dataclass(frozen=True)

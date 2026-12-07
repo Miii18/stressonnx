@@ -11,8 +11,8 @@
    "simple": 40913
   },
   "be": {
-   "simple": 6040197,
-   "silero": 7507982
+   "silero": 7507892,
+   "simple": 6040197
   },
   "bg": {
    "simple": 157341
@@ -51,9 +51,15 @@
    "simple": 23172
   },
   "ru": {
+   "kubataba": 30867500,
+   "ruaccent": 500611593,
+   "ruaccent-big-poetry": 852995752,
+   "ruaccent-int8": 144301606,
+   "ruaccent-silero": 548949548,
+   "ruaccent-silero-int8": 192639561,
+   "silero": 48337955,
    "simple": 10072079,
-   "silero": 48345293,
-   "ruaccent": 500611593
+   "stressrnn": 598661
   },
   "sah": {
    "simple": 0
@@ -71,8 +77,9 @@
    "simple": 52939
   },
   "uk": {
+   "silero": 9520601,
    "simple": 194173,
-   "silero": 9520691
+   "uk-accentor": 44854023
   },
   "uz-Cyrl": {
    "simple": 21832

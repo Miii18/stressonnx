@@ -1148,9 +1148,11 @@ file metadata at the pinned revision. For every language the order is
 `simple`, then `silero`, then `ruaccent`. `prefer="best"` sorts by the
 `accuracy` values of the language file, which are the russtress rows of
 `benchmarks/results.json`. A call that passes `model=` and `prefer=` raises
-`ValueError`. No strategy picks `kubataba` or `stressrnn` (Russian,
-onnxruntime + numpy, Apache-2.0): each is reached only by its `model=` id. `uk-accentor` (Ukrainian, onnxruntime + numpy + tokenizers,
-MIT) is reached only by `model="uk-accentor"` in the same way.
+`ValueError`. No `prefer=` strategy picks `stressrnn`, `kubataba` or
+`uk-accentor`. `stressrnn` (Russian, onnxruntime + numpy, Apache-2.0) and
+`kubataba` are reached only by their `model=` id. `uk-accentor` (Ukrainian,
+onnxruntime + numpy + tokenizers, MIT) is reached only by
+`model="uk-accentor"` in the same way.
 
 ## `"kubataba"`: character-level seq2seq Transformer (Russian, opt-in)
 

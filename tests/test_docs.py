@@ -164,6 +164,15 @@ def test_size_table_is_model_sizes_json():
     assert [x.replace("  ", " ") for x in lines[start:start + len(want)]] == [x.replace("  ", " ") for x in want]
 
 
+def test_other_models_table_is_model_sizes_json():
+    rows = sorted(((lang, m, b) for lang, by_model in SIZES.items() for m, b in by_model.items()
+                   if m not in SIZE_COLUMNS), key=lambda r: (r[0], r[2]))
+    want = [f"| `{m}` | {lang} | {_size(b)} |" for lang, m, b in rows]
+    lines = (ROOT / "docs" / "model-sizes.md").read_text(encoding="utf-8").splitlines()
+    start = lines.index("| Model | Language | Size |") + 2
+    assert lines[start:start + len(want) + 1] == [*want, ""]
+
+
 def test_every_download_size_in_the_docs_is_in_model_sizes_json():
     known = {_size(b) for m in SIZES.values() for b in m.values()}
     for page in DOCS:
