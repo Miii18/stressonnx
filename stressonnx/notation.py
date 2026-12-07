@@ -137,6 +137,8 @@ def composed(text: str) -> tuple[str, list[int]]:
     it, so a vowel in the NFC form maps back to its base character in
     *text*.
     """
+    if unicodedata.is_normalized("NFC", text) and not any(map(unicodedata.combining, set(text))):
+        return text, list(range(len(text)))
     out, origin = [], []
     start = 0
     for end in range(1, len(text) + 1):

@@ -40,6 +40,7 @@ GitHub CI runs the full suite. Many tests download models from the Hugging Face 
 ## Pitfalls
 
 - A `simple` vocabulary ordinal counts from 0 over the vowel list of the script (`SCRIPT_VOWELS[script]`), not over the vowels of the language and not over the characters. Do not count it by hand. To find the stressed vowel, read the output of `stress()`.
+- `SimpleStressor._load_usable` loads a vocabulary in bulk and must return what `_usable(_load_vocab(path))` returns. When you change `_usable`, change it in step; `tests/test_fast_paths.py` compares the two.
 - The Hugging Face cache can change under a long run when another process cleans it. For a long benchmark, set a private `HF_HOME`.
 - Consumers (udarnik, scriptconv, phoonnx) use only the names in `__all__`. Before you change one, search the org for consumers.
 - `SCRIPT_VOWELS` is shared state: the `simple` backend and `notation.py` read it. Do not change it at runtime.
