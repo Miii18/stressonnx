@@ -71,6 +71,12 @@ _ISO_15924 = {
 }
 
 
+@lru_cache(maxsize=32)
+def _lookup(supported: frozenset) -> dict:
+    """Lowercased tag → tag, for each tag of *supported*."""
+    return {tag.lower(): tag for tag in supported}
+
+
 def resolve_lang(lang: str) -> str:
     """The canonical tag of a supported language that *lang* names (see :func:`resolve_in`)."""
     return resolve_in(lang, ALL_LANGS)
@@ -96,7 +102,7 @@ def resolve_in(lang: str, supported) -> str:
     if not isinstance(lang, str):
         raise UnsupportedLanguageError(lang, supported)
 
-    lookup = {tag.lower(): tag for tag in supported}
+    lookup = _lookup(frozenset(supported))
 
     normalized = lang.replace("_", "-")
     parts = normalized.split("-")

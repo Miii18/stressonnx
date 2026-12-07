@@ -172,7 +172,13 @@ class StressPipeline:
 
     def _execute(self, text: str, lang: str, model: str | None,
                  fallback: bool, prefer: str | None, runner):
-        """Run *runner(backend, text)* on the selected model, walking the
+        """:meth:`_run` on the language and model that *lang*, *model* and *prefer* select."""
+        lang, model, resolved = self._resolve(lang, model, prefer)
+        return self._run(text, lang, model, resolved, fallback, runner)
+
+    def _run(self, text: str, lang: str, model: str | None, resolved: str | None,
+             fallback: bool, runner):
+        """Run *runner(backend, text)* on the resolved model, walking the
         fallback chain on download/load failures.
 
         A failed (lang, model) pair raises again, with its original
@@ -181,8 +187,6 @@ class StressPipeline:
         failure.  A loaded backend ignores its record, so a failure stored
         after a concurrent :meth:`warm_up` cannot shadow it.
         """
-        lang, model, resolved = self._resolve(lang, model, prefer)
-
         attempts = [(model, lang)]
         if fallback:
             attempts += [p for p in self._chain(lang) if p[0] != model]
@@ -242,10 +246,10 @@ class StressPipeline:
         """Stress a sequence of texts with one backend resolution."""
         if isinstance(texts, str):
             raise TypeError("texts must be a list of strings, not a str")
-        self._resolve(lang, model, prefer)
+        lang, model, resolved = self._resolve(lang, model, prefer)
         return [
-            self.stress(t, lang, model=model, notation=notation,
-                        fallback=fallback, prefer=prefer)
+            _apply_notation(self._run(t, lang, model, resolved, fallback, lambda backend, x: backend(x)),
+                            notation)
             for t in texts
         ]
 
