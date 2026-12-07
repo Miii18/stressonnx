@@ -57,3 +57,64 @@ def test_ruaccent_sources():
     # ruaccent leaves a one-vowel word without stress
     assert _sources("замо́к почему кот шкворчащий", "ru", "ruaccent") == [
         "input", "vocabulary", None, "model"]
+
+
+def _word_sources(text, lang, model):
+    return [(w.text, w.source) for w in analyze(text, lang, model=model).words]
+
+
+def test_simple_po_adverb_is_vocabulary():
+    assert "моему" in _backend("ru", "simple")._po_adverbs
+    assert _word_sources("по-моему", "ru", "simple") == [("по-моему", "vocabulary")]
+
+
+def test_silero_homosolver_is_model():
+    # замок is a homograph that the homosolver resolves from context
+    assert _backend("ru", "silero")._homograph_offsets("старинный замок")[0]
+    assert _word_sources("старинный замок", "ru", "silero")[1] == ("замок", "model")
+
+
+def test_silero_be_homograph_rule_is_rule():
+    assert "вечарам" in _backend("be", "silero")._homographs
+    assert _word_sources("вечарам", "be", "silero") == [("вечарам", "rule")]
+
+
+def test_ruaccent_po_adverb_is_vocabulary():
+    # по-своему is a homograph, so the homograph step decides it: model
+    backend = _backend("ru", "ruaccent")
+    assert "моему" not in backend._omographs and "своему" in backend._omographs
+    assert _word_sources("по-моему по-своему", "ru", "ruaccent") == [
+        ("по-моему", "vocabulary"), ("по-своему", "model")]
+
+
+def test_ruaccent_homograph_is_model():
+    assert "замок" in _backend("ru", "ruaccent")._omographs
+    assert _word_sources("старинный замок", "ru", "ruaccent")[1] == ("замок", "model")
+
+
+def test_ruaccent_silero_fill_copies_the_silero_source(monkeypatch):
+    # ruaccent leaves или unmarked; silero fills it
+    silero = _backend("ru", "ruaccent-silero")._silero
+    real = silero.mark_offsets
+
+    def relabelled(text):
+        marks, yo = real(text)
+        return dict.fromkeys(marks, "rule"), yo
+
+    monkeypatch.setattr(silero, "mark_offsets", relabelled)
+    assert _word_sources("или это", "ru", "ruaccent-silero")[0] == ("или", "rule")
+
+
+def test_stressrnn_sources():
+    backend = _backend("ru", "stressrnn")
+    assert "мука" in backend._exceptions and "замке" not in backend._exceptions
+    assert _word_sources("мука в замке", "ru", "stressrnn") == [
+        ("мука", "vocabulary"), ("в", None), ("замке", "model")]
+
+
+def test_kubataba_is_model():
+    assert _sources("старинный замок", "ru", "kubataba") == ["model", "model"]
+
+
+def test_uk_accentor_is_model():
+    assert _sources("привіт хлопче", "uk", "uk-accentor") == ["model", "model"]
