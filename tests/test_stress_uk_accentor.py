@@ -20,7 +20,7 @@ import pytest
 from stressonnx import DEFAULT_MODEL, MODEL_REGISTRY, UkAccentorStressor, make_stressor
 from stressonnx.backends.uk_accentor import _split_at_punctuation, _split_long
 from stressonnx.pipeline import FALLBACK_PRIORITY, _PREFER_ORDERS, StressPipeline
-from stressonnx.registry import LANGUAGES
+from stressonnx.registry import LANGUAGES, hf_dir
 
 CACHE_DIR = os.environ.get("STRESSONNX_TEST_CACHE_DIR")
 
@@ -69,7 +69,7 @@ def test_registry_entry():
     entry = MODEL_REGISTRY["uk-accentor"]
     assert entry.langs == frozenset({"uk"})
     assert entry.family == "uk_accentor"
-    assert entry.hf_subdir == "ukr_accentor"
+    assert hf_dir("uk", "uk_accentor") == "ukr_accentor"
 
 
 def test_never_selected_by_default_or_prefer():

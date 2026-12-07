@@ -15,10 +15,10 @@ This page is for a coding agent that changes this repo.
 - `stressonnx/__init__.py`: the public API. A name that is not in `__all__` is private.
 - `stressonnx/pipeline.py`: `StressPipeline`, the model choice (`prefer=`), the fallback and the failure cache. `StressResult` and `StressedWord` (`stressed_indices`; `stressed_index` is a read-only property).
 - `stressonnx/stressor.py`: `make_stressor()`, the factory from a model id to a backend.
-- `stressonnx/registry.py`: `ModelEntry`, `MODEL_REGISTRY`, `DEFAULT_MODEL`, the language sets (`SILERO_LANGS`, `SIMPLE_LANGS`, `ALL_LANGS`), `StressorBackend`, `HF_REPO_REVISION`.
+- `stressonnx/registry.py`: `ModelEntry`, `MODEL_REGISTRY`, `DEFAULT_MODEL`, the language sets (`SILERO_LANGS`, `SIMPLE_LANGS`, `ALL_LANGS`), `StressorBackend`, `FALLBACK_PRIORITY`, `hf_dir()`, `HF_REPO_REVISION`.
 - `stressonnx/langs.py`: loads `stressonnx/languages/*.json` and resolves a BCP-47 tag.
 - `stressonnx/languages/<tag>.json`: one file for each language. Language facts go here, not in Python. See [Language files](language-files.md).
-- `stressonnx/backends/_base.py`: `LazyModel` (load once, with a lock; an error becomes `ModelLoadError`) and `MarkingModel` (`mark_offsets`, `render`, `__call__`).
+- `stressonnx/backends/_base.py`: `LazyModel` (load once, with a lock; an error becomes `ModelLoadError`) and `MarkingModel` (`mark_offsets`, `render`, `__call__`). `onnx_session()` builds every onnxruntime session; `STRESSONNX_ORT_THREADS` sets its intra-op threads.
 - `stressonnx/backends/`: one module for each family. Each class subclasses `MarkingModel` and defines `_load()` and `_composed_mark_offsets()`.
 - `stressonnx/notation.py`: `STRESS_TOKEN`, `render_marks()`, `to_plus_notation()`, `has_stress_mark()`, `drop_marked_words()`. Every backend drops its offsets in a marked word through `drop_marked_words()`; do not add a check for input marks in a backend.
 - `stressonnx/errors.py`: `StressonnxError`, `UnsupportedLanguageError`, `UnknownModelError`, `ModelDownloadError`, `ModelLoadError`.

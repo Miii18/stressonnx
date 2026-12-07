@@ -1,22 +1,10 @@
-"""RuAccent family (ru) — homograph-aware neural pipeline.
+"""RuAccent family (ru): the RUAccent pipeline of Den4ikAI on onnxruntime (MIT).
 
-Attribution: RUAccent by Den4ikAI (https://github.com/Den4ikAI/ruaccent),
-MIT (https://github.com/Den4ikAI/ruaccent/blob/main/LICENSE and the
-model card of https://huggingface.co/ruaccent/accentuator).
-Models: HuggingFace ruaccent/accentuator (turbo3.1 or big_poetry omograph
-model).  Mirrored to TigreGotico/stressonnx-models under ru_ruaccent/.
-Runtime: onnxruntime + numpy + tokenizers (no torch, no transformers).
-
-Pipeline:
-1. Predict per-word stress usage (STRESS / NO_STRESS) via a BERT-family
-   token-classifier ONNX model.
-2. Resolve yo-homographs (е→ё disambiguation) via a DistilBERT ONNX model.
-3. Resolve omographs (context-sensitive stress variants) via an NLI ONNX
-   model (RoBERTa turbo3.1 or BERT big_poetry); each omograph candidate is
-   scored against the sentence context.
-4. Accent non-omograph words: look up in the accent dictionary or run the
-   character-level RoFormer ONNX accent model.
-Runtime deps: onnxruntime, numpy, tokenizers (no torch, no transformers).
+Four ONNX models: stress usage (STRESS or NO_STRESS for each word), yo homographs,
+omographs (turbo3.1 or big_poetry) and a character accent model for words that
+the accent dictionary lacks.  Mirrored in TigreGotico/stressonnx-models under
+ru_ruaccent/.  The models read the text without its marks and without the
+characters outside the RUAccent allow-list; marks map back onto the input.
 """
 import gzip
 import json
@@ -27,15 +15,14 @@ import unicodedata
 from importlib.metadata import version
 
 import numpy as np
-import onnxruntime as ort
 
-from stressonnx._common import _RU_VOWELS, _UNSTRESSED_HYPHEN_CLITICS, _encoder, _softmax
-from stressonnx.backends._base import MarkingModel, tokenizer_from_file
+from stressonnx._common import _PO_ADVERBS, _RU_VOWELS, _UNSTRESSED_HYPHEN_CLITICS, _encoder, _softmax
+from stressonnx.backends._base import MarkingModel, onnx_session, tokenizer_from_file
 from stressonnx.download import _download_files
-from stressonnx.registry import MODEL_REGISTRY
+from stressonnx.registry import hf_dir
 from stressonnx.errors import UnknownModelError
 from stressonnx.notation import (
-    STRESS_TOKEN, _plus_to_diacritic, composed, drop_marked_words, is_stress_base,
+    STRESS_TOKEN, _plus_to_diacritic, composed, drop_marked_words, is_stress_base, plus_offsets,
 )
 
 # Files to download for the ru_ruaccent bundle, besides the omograph and
@@ -84,11 +71,10 @@ _FILL_UNIT_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
 # ко̀е-что́, нау̀чно-техни́ческий).
 _FIRST_PART_STRESSED = frozenset({"из-за", "из-под", "по-за", "по-над"})
 
-# Hyphenated adverbs whose second part is a pronoun form stressed otherwise
-# on its own: en.wiktionary по-мо́ему, по-тво́ему (the datives моему́,
-# твоему́).  по-сво́ему, по-на́шему, по-ва́шему need no entry: the omograph
-# model and the accent dictionary already give them.
-_PO_ADVERBS = {"моему": "м+оему", "твоему": "тв+оему"}
+# The по- adverbs of _PO_ADVERBS that this pipeline sets itself: the datives
+# моему́, твоему́ give по-мо́ему, по-тво́ему.  по-сво́ему, по-на́шему and
+# по-ва́шему come from the omograph model and the accent dictionary.
+_PO_SET_WORDS = ("моему", "твоему")
 
 # Characters the models never see (matches RUAccent normalize regex).  They
 # stay in the output: marks found on the normalized text map back to the input.
@@ -196,29 +182,17 @@ def _ruaccent_split_by_words(string: str):
     are kept as-is and included in ``valid_words``; spaces fall into ``rem``.
     """
     string = string.replace(" - ", " ~ ")
-    all_matches = list(_RU_SPLIT_RE.finditer(string.lower()))
-    if not all_matches:
+    spans = [m.span() for m in _RU_SPLIT_RE.finditer(string.lower())]
+    if not spans:
         return [], ["", ""]
 
-    # Build valid_words (non-empty matches) and rem (gaps between them)
-    raw_words = [string[m.start():m.end()] for m in all_matches]
-    mask = [i for i, w in enumerate(raw_words) if w]
-    if not mask:
-        return [], ["", ""]
-
-    valid_words = [raw_words[i] for i in mask]
-    valid_spans = [all_matches[i] for i in mask]
-
-    # rem[0] = text before first valid word
-    # rem[k] = text between valid_spans[k-1] and valid_spans[k]
-    # rem[-1] = text after last valid word
-    rem = [string[:valid_spans[0].start()]]
-    rem += [
-        string[valid_spans[k - 1].end():valid_spans[k].start()]
-        for k in range(1, len(valid_spans))
-    ]
-    rem.append(string[valid_spans[-1].end():])
-    return valid_words, rem
+    # rem[0] = text before first word
+    # rem[k] = text between words k-1 and k
+    # rem[-1] = text after last word
+    rem = [string[:spans[0][0]]]
+    rem += [string[spans[k - 1][1]:spans[k][0]] for k in range(1, len(spans))]
+    rem.append(string[spans[-1][1]:])
+    return [string[start:end] for start, end in spans], rem
 
 
 def _unmarked(text: str) -> tuple[str, list]:
@@ -361,7 +335,7 @@ class RuAccentStressor(MarkingModel):
 
         omograph_files = [f"{self._omograph_dir}/{self._model_file}", f"{self._omograph_dir}/tokenizer.json"]
         stress_usage_file = f"nn_stress_usage/{self._model_file}"
-        data = _download_files(MODEL_REGISTRY['ruaccent'].hf_subdir,
+        data = _download_files(hf_dir("ru", "ruaccent"),
                                _RUACCENT_FILES + omograph_files + [stress_usage_file],
                                self._cache_dir, model_id=self._model_id)
 
@@ -374,27 +348,15 @@ class RuAccentStressor(MarkingModel):
             ) from exc
 
         # ONNX sessions
-        self._omograph_sess = ort.InferenceSession(
-            data[omograph_files[0]],
-            providers=["CPUExecutionProvider"],
-        )
+        self._omograph_sess = onnx_session(data[omograph_files[0]])
         # the BERT omograph model reads the segment of each token, the
         # RoBERTa one has no segments
         self._omograph_has_tti = any(
             i.name == "token_type_ids" for i in self._omograph_sess.get_inputs()
         )
-        self._accent_sess = ort.InferenceSession(
-            data["nn_accent/model.onnx"],
-            providers=["CPUExecutionProvider"],
-        )
-        self._stress_usage_sess = ort.InferenceSession(
-            data[stress_usage_file],
-            providers=["CPUExecutionProvider"],
-        )
-        self._yo_hom_sess = ort.InferenceSession(
-            data["nn_yo_homograph/model.onnx"],
-            providers=["CPUExecutionProvider"],
-        )
+        self._accent_sess = onnx_session(data["nn_accent/model.onnx"])
+        self._stress_usage_sess = onnx_session(data[stress_usage_file])
+        self._yo_hom_sess = onnx_session(data["nn_yo_homograph/model.onnx"])
 
         # Tokenizers (no transformers)
         self._omograph_tok = _Tokenizer(data[omograph_files[1]])
@@ -426,7 +388,7 @@ class RuAccentStressor(MarkingModel):
     def _predict_word_labels(
         self,
         text: str,
-        sess: "ort.InferenceSession",
+        sess,
         tok,
         id2label: dict,
         has_tti: bool = True,
@@ -595,12 +557,14 @@ class RuAccentStressor(MarkingModel):
             if STRESS_TOKEN in word:
                 continue
             if (
-                word.lower() in _PO_ADVERBS
+                word.lower() in _PO_SET_WORDS
                 and i > 1
                 and words[i - 1] == "-"
                 and words[i - 2].lower() == "по"
             ):
-                words[i] = _match_case(word, _plus_to_diacritic(_PO_ADVERBS[word.lower()]))
+                vowels = [k for k, c in enumerate(word.lower()) if c in _RU_VOWELS]
+                at = vowels[_PO_ADVERBS["ru"][word.lower()]] + 1
+                words[i] = word[:at] + STRESS_TOKEN + word[at:]
                 continue
             # кто́-то, что́-либо, пришёл-таки: the post-hyphen enclitic
             # particle never carries word stress
@@ -624,11 +588,9 @@ class RuAccentStressor(MarkingModel):
                     # Convert: for each '+' at pos p in 'stressed', the vowel
                     # in the original word is at p - (number of '+' seen so far).
                     # Place the combining acute AFTER that vowel.
-                    matches = list(re.finditer(r"\+", stressed))
                     result_chars = list(word)
                     # Apply insertions in reverse order to keep indices stable.
-                    for j, m in reversed(list(enumerate(matches))):
-                        vowel_idx = m.start() - j  # position in original word
+                    for vowel_idx in reversed(plus_offsets(stressed)):
                         if (
                             0 <= vowel_idx < len(word)
                             and word[vowel_idx].lower() in _RU_VOWELS

@@ -14,7 +14,7 @@ from hypothesis import given, settings, strategies as st
 
 from stressonnx import STRESS_TOKEN, stress
 from stressonnx.download import _download_files
-from stressonnx.registry import MODEL_REGISTRY
+from stressonnx.registry import hf_dir
 
 _RU_VOWELS = set("аеёиоуыэюяАЕЁИОУЫЭЮЯ")
 
@@ -84,7 +84,7 @@ def test_no_character_is_lost(text, decompose):
 @pytest.fixture(scope="module")
 def accents():
     files = _download_files(
-        MODEL_REGISTRY["ruaccent"].hf_subdir,
+        hf_dir("ru", "ruaccent"),
         ["dictionary/accents_nn.json.gz"], None, model_id="ruaccent",
     )
     return json.load(gzip.open(files["dictionary/accents_nn.json.gz"]))

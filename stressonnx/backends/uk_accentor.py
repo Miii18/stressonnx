@@ -1,42 +1,17 @@
-"""uk_accentor family (uk) — the ukrainian-accentor-transformer seq2seq model.
+"""uk_accentor family (uk): the ukrainian-accentor-transformer seq2seq model.
 
-Attribution: ukrainian-accentor-transformer by Bohdan Mykhailenko
-(https://github.com/Theodotus1243/ukrainian-accentor-transformer, MIT), a
-4+4-layer Transformer with a shared SentencePiece vocabulary that rewrites a
-Ukrainian sentence with U+0301 after each stressed vowel.  It was trained on
-the lang-uk News corpus stressed with ukrainian-word-stress.  Runtime:
-onnxruntime + numpy + tokenizers.
-
-Pipeline, a port of ``Accentor.__call__`` with its defaults (beam 2,
-repetition penalty 1.2, length penalty 1):
-
-1. Strip U+0301 from the text and encode it with the SentencePiece model.
-2. Cut the piece sequence after every ``.``, ``,``, ``!`` and ``?`` piece,
-   then halve every chunk of 30 or more pieces at the word start nearest
-   its middle until every chunk is shorter than 30.
-3. Translate each chunk with ``encoder.onnx`` and ``decoder.onnx``, beam
-   search in numpy; join the hypotheses and decode them to text.
-4. Align the decoded text with the stripped input (``difflib``): a U+0301
-   the model inserted becomes a mark on the input character before it when
-   that character is a vowel; every other difference is dropped.  The
-   result is the input with marks inserted, never a letter the model
-   rewrote.
-
-A word that already carries a stress mark keeps it, and the model's marks on
-that word are dropped; upstream strips and re-marks every word.  Upstream
-also reads the text in its original form, where this port works on the NFC
-form and maps every offset back.  Upstream decodes up to 256 pieces per
-chunk whatever the input; this port stops at ``2 * len(pieces) + 20``, which
-only cuts short the inputs the model never ends with an end token.
+A port of ``Accentor.__call__`` (Mykhailenko, MIT; beam 2, repetition penalty 1.2):
+the text is encoded with SentencePiece, cut into chunks of fewer than 30 pieces,
+and translated with ``encoder.onnx`` and ``decoder.onnx`` (beam search in numpy).
+The decoded text is aligned with the input, and a U+0301 the model inserted after
+a vowel becomes a mark; every other difference is dropped.  Details: docs/models.md.
 """
-import difflib
 import json
 
 import numpy as np
-import onnxruntime as ort
 
-from stressonnx._common import _encoder
-from stressonnx.backends._base import MarkingModel, tokenizer_from_file
+from stressonnx._common import _encoder, matching_blocks
+from stressonnx.backends._base import MarkingModel, onnx_session, tokenizer_from_file
 from stressonnx.download import _download_files
 from stressonnx.notation import STRESS_TOKEN
 from stressonnx.registry import _UK_ACCENTOR_FILES, LANGUAGES, hf_dir
@@ -133,13 +108,8 @@ class UkAccentorStressor(MarkingModel):
         self._bos = self._rows["<s>"]
         self._eos = self._rows["</s>"]
         self._unk = self._rows["<unk>"]
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 2
-        opts.inter_op_num_threads = 1
-        self._encoder = ort.InferenceSession(data["encoder.onnx"], sess_options=opts,
-                                             providers=["CPUExecutionProvider"])
-        self._decoder = ort.InferenceSession(data["decoder.onnx"], sess_options=opts,
-                                             providers=["CPUExecutionProvider"])
+        self._encoder = onnx_session(data["encoder.onnx"], intra_threads=2, inter_threads=1)
+        self._decoder = onnx_session(data["decoder.onnx"], intra_threads=2, inter_threads=1)
 
 
     def _encode(self, text: str) -> list:
@@ -215,7 +185,7 @@ class UkAccentorStressor(MarkingModel):
                 return [self._pieces[row] for row in best[1]]
             alive = np.stack([np.append(alive[cand_beam[j]], cand_piece[j]) for j in kept])
             scores = cand_score[kept].astype(np.float32)
-        raise AssertionError("unreachable")
+        # the last step (max_length is at least 20) has always returned
 
     # Public contract
     def _composed_mark_offsets(self, text: str) -> tuple[list, list]:
@@ -224,10 +194,12 @@ class UkAccentorStressor(MarkingModel):
         clean = "".join(text[i] for i in clean_to_text)
         chunks = _split_long(_split_at_punctuation(self._encode(clean)))
         output = self._decode([piece for chunk in chunks for piece in self._translate(chunk)])
+        # a lone U+0301 of the output that no input character matches, after a vowel of the input
         marks = []
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(
-                a=output, b=clean, autojunk=False).get_opcodes():
-            if (tag == "delete" and i2 - i1 == 1 and output[i1] == STRESS_TOKEN and j1 > 0
-                    and clean[j1 - 1].lower() in _VOWELS):
-                marks.append(j1 - 1)
+        end_out = end_clean = 0
+        for i, j, n in matching_blocks(output, clean):
+            if (i - end_out == 1 and j == end_clean and output[end_out] == STRESS_TOKEN
+                    and j > 0 and clean[j - 1].lower() in _VOWELS):
+                marks.append(j - 1)
+            end_out, end_clean = i + n, j + n
         return [clean_to_text[o] for o in marks], []

@@ -15,7 +15,7 @@ import pytest
 from stressonnx import STRESS_TOKEN, stress
 from stressonnx.backends.ruaccent import RuAccentStressor
 from stressonnx.download import _download_files
-from stressonnx.registry import MODEL_REGISTRY
+from stressonnx.registry import hf_dir
 
 VOWELS = "аеёиоуыэюя"
 
@@ -23,7 +23,7 @@ VOWELS = "аеёиоуыэюя"
 @pytest.fixture(scope="module")
 def accents():
     files = _download_files(
-        MODEL_REGISTRY["ruaccent"].hf_subdir,
+        hf_dir("ru", "ruaccent"),
         ["dictionary/accents_nn.json.gz"], None, model_id="ruaccent",
     )
     return json.load(gzip.open(files["dictionary/accents_nn.json.gz"]))

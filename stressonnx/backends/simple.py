@@ -6,12 +6,11 @@ out-of-vocabulary words.  Positions are computed as **offsets into the
 original input** (:meth:`SimpleStressor.mark_offsets`); the marked string is
 a rendering of those offsets, never the other way around.
 """
-import gzip
 import re
 import unicodedata
 from typing import Callable, Optional
 
-from stressonnx._common import _PO_ADVERBS, _RE_SPLIT, SCRIPT_VOWELS, lower_preserving_length, tokenize
+from stressonnx._common import _PO_ADVERBS, _RE_SPLIT, SCRIPT_VOWELS, gz_lines, lower_preserving_length, tokenize
 from stressonnx.backends._base import MarkingModel
 from stressonnx.download import LOG, _download_files
 from stressonnx.langs import resolve_lang
@@ -27,16 +26,15 @@ def _load_vocab(path: str) -> dict:
     """
     vocab: dict = {}
     bad = 0
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                word, ordinal = line.rsplit(None, 1)
-                vocab[word] = int(ordinal)
-            except ValueError:
-                bad += 1
+    for line in gz_lines(path):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            word, ordinal = line.rsplit(None, 1)
+            vocab[word] = int(ordinal)
+        except ValueError:
+            bad += 1
     if bad:
         LOG.warning("%s: skipped %d malformed vocabulary line(s)", path, bad)
     return vocab

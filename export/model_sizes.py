@@ -40,12 +40,12 @@ def _paths(model_id: str, lang: str, size: dict) -> list:
     if family == "uk_accentor":
         return [f"{hf_dir(lang, 'uk_accentor')}/{n}" for n in _UK_ACCENTOR_FILES]
     if family == "kubataba":
-        return [f"{entry.hf_subdir}/{n}" for n in _KUBATABA_FILES]
+        return [f"{hf_dir(lang, 'kubataba')}/{n}" for n in _KUBATABA_FILES]
     model_file = PRECISIONS[entry.precision]
     omograph = OMOGRAPH_MODELS[entry.variant]
     names = _RUACCENT_FILES + [f"{omograph}/{model_file}", f"{omograph}/tokenizer.json",
                                f"nn_stress_usage/{model_file}"]
-    paths = [f"{entry.hf_subdir}/{n}" for n in names]
+    paths = [f"{hf_dir(lang, 'ruaccent')}/{n}" for n in names]
     if entry.fill == "silero":
         paths += _paths("silero", lang, size)
     return paths
