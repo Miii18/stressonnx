@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a84](https://github.com/TigreGotico/stressonnx/tree/0.0.3a84) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a83...0.0.3a84)
+
+**Merged pull requests:**
+
+- fix: one input-mark rule for every model [\#211](https://github.com/TigreGotico/stressonnx/pull/211) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a83](https://github.com/TigreGotico/stressonnx/tree/0.0.3a83) (2026-12-05)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a82...0.0.3a83)
@@ -365,10 +373,6 @@
 ## [0.0.3a36](https://github.com/TigreGotico/stressonnx/tree/0.0.3a36) (2026-11-06)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a35...0.0.3a36)
-
-**Merged pull requests:**
-
-- fix: ruaccent reads one stress-usage and yo label per word of its own word list [\#83](https://github.com/TigreGotico/stressonnx/pull/83) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a35](https://github.com/TigreGotico/stressonnx/tree/0.0.3a35) (2026-11-06)
 
