@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol, runtime_checkable
 
-from stressonnx.langs import resolve_lang
+from stressonnx.langs import ALL_LANGS, check_accuracy_models, resolve_in
 
 
 class Script(str, Enum):
@@ -190,8 +190,6 @@ UK_ACCENTOR_LANGS = {t for t, spec in LANGUAGES.items() if "uk_accentor" in spec
 #: Languages backed by vocabulary + rules (simple_accentor) — every language.
 SIMPLE_LANGS = {t for t, spec in LANGUAGES.items() if "simple" in spec["hf"]}
 
-ALL_LANGS = RUACCENT_LANGS | SILERO_LANGS | SIMPLE_LANGS
-
 
 def hf_dir(lang: str, family: str) -> str:
     """HF subdirectory holding *family*'s artefacts for canonical *lang*."""
@@ -211,7 +209,7 @@ def lang_to_script(lang: str) -> Script:
         >>> lang_to_script("az-Latn")
         <Script.LATIN: 'latin'>
     """
-    return LANG_SCRIPT[resolve_lang(lang, LANG_SCRIPT)]
+    return LANG_SCRIPT[resolve_in(lang, LANG_SCRIPT)]
 
 
 # Convenience sets — scripts present in each model family
@@ -337,6 +335,7 @@ MODEL_REGISTRY: dict[str, ModelEntry] = {
         input_scripts=_CYRILLIC_ONLY,
     ),
 }
+check_accuracy_models(LANGUAGES, MODEL_REGISTRY)
 
 #: Model priority for ``fallback=True`` and ``prefer="best"``: quality first.
 FALLBACK_PRIORITY = ("ruaccent-silero", "ruaccent", "silero", "simple")

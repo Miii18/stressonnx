@@ -35,7 +35,8 @@ from functools import cache
 from itertools import combinations
 from pathlib import Path
 
-from stressonnx import SCRIPT_VOWELS, lang_to_script, make_stressor
+from stressonnx import SCRIPT_VOWELS, lang_to_script
+from stressonnx.stressor import make_stressor
 
 from external import JsonlCommand
 from gold import GOLD, SETS, SILVER, sets_for, wiktionary

@@ -45,7 +45,7 @@ def test_stress_ru_homographs_sentence_initial(inp, expected):
 
 
 def test_ruaccent_stressor_class():
-    from stressonnx import RuAccentStressor
+    from stressonnx.backends import RuAccentStressor
     s = RuAccentStressor()
     result = s("привет мир")
     # Combining acute U+0301 must be present
@@ -54,14 +54,15 @@ def test_ruaccent_stressor_class():
 
 def test_ru_default_is_ruaccent_silero():
     """ru must be routed to RuAccentStressor by default, not the silero backend."""
-    from stressonnx import DEFAULT_MODEL, RUACCENT_LANGS
+    from stressonnx import DEFAULT_MODEL
+    from stressonnx.registry import RUACCENT_LANGS
     assert DEFAULT_MODEL["ru"] == "ruaccent-silero"
     assert "ru" in RUACCENT_LANGS
 
 
 def test_ukr_bel_unaffected():
     """uk and be still use the main_accentor (silero) pipeline."""
-    from stressonnx import SILERO_LANGS
+    from stressonnx.registry import SILERO_LANGS
     assert "uk" in SILERO_LANGS
     assert "be" in SILERO_LANGS
 

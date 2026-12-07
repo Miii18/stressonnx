@@ -12,7 +12,7 @@ import argparse
 import json
 import sys
 
-from stressonnx import make_stressor
+from stressonnx.stressor import make_stressor
 
 
 def main():

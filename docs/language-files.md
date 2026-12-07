@@ -10,6 +10,8 @@ see: adding-a-language.md
 
 Each language has one JSON file in `stressonnx/languages/`. `load_languages()` in `stressonnx/langs.py` reads every file when the package is imported. The registry tables (`ALL_LANGS`, `SIMPLE_LANGS`, `SILERO_LANGS`, `DEFAULT_MODEL`, `LANG_SCRIPT`) come from these files. Language facts go in these files, not in Python.
 
+The loader checks each file. A missing required key, a key that this page does not list, a `tag` that differs from the file name, or an `accuracy` key that is not a `MODEL_REGISTRY` key raises `ValueError` at import.
+
 ## Example
 
 `stressonnx/languages/mk.json`, with the `sources` list shortened:

@@ -2,6 +2,7 @@
 import difflib
 import gzip
 import re
+from types import MappingProxyType
 from typing import NamedTuple
 
 import numpy as np
@@ -68,12 +69,12 @@ _UNSTRESSED_HYPHEN_PARTS = {
 #: supported language's vowel inventory plus loanword vowels observed in the
 #: curated vocabularies; the converter in export/convert_vocabs_to_ordinals.py
 #: validates every entry against it and reports anything outside.
-SCRIPT_VOWELS = {
+SCRIPT_VOWELS = MappingProxyType({
     "cyrillic": frozenset("аеёиоуыэюя" "іїє" "әөүұ" "ӑӗӳ" "ӥӧ" "ў" "ъ" "ӣӯ" "ӱ"),
     "latin": frozenset("aeiouy" "áéíóúàèìòùâêîôû" "äëïöü" "åæøœãõ" "āēīōū" "əı"),
     "armenian": frozenset("աեէըիուօ"),
     "georgian": frozenset("აეიოუ"),
-}
+})
 
 
 #: Turkic case pairs: İ ↔ i and I ↔ ı.  ``str.lower()`` maps I to i, which

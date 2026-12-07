@@ -16,7 +16,9 @@ import unicodedata
 
 import pytest
 
-from stressonnx import DEFAULT_MODEL, MODEL_REGISTRY, StressRnnStressor, make_stressor
+from stressonnx import DEFAULT_MODEL, MODEL_REGISTRY
+from stressonnx.backends import StressRnnStressor
+from stressonnx.stressor import make_stressor
 from stressonnx.registry import hf_dir
 from stressonnx.backends.stressrnn import _tokenize
 from stressonnx.pipeline import FALLBACK_PRIORITY, _PREFER_ORDERS

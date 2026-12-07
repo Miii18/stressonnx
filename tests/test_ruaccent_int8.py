@@ -5,7 +5,7 @@ and omograph models; the ``-int8`` ids load ``model.int8.onnx``.
 """
 import pytest
 
-from stressonnx import make_stressor
+from stressonnx.stressor import make_stressor
 from stressonnx.backends import ruaccent as backend
 from stressonnx.backends import silero as silero_backend
 from stressonnx.backends.ruaccent import PRECISIONS, RuAccentStressor

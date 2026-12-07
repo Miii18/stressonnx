@@ -8,7 +8,8 @@ import unicodedata
 
 from hypothesis import given, settings, strategies as st
 
-from stressonnx import STRESS_TOKEN, analyze, stress
+from stressonnx import analyze
+from stressonnx.notation import STRESS_TOKEN
 from stressonnx.backends.simple import SimpleStressor
 from stressonnx.notation import _plus_to_diacritic, to_plus_notation
 

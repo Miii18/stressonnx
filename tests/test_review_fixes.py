@@ -1,20 +1,13 @@
 """Regression tests for the adversarial-review fixes."""
 import threading
-import time
 import unicodedata
 
 import pytest
 
 import stressonnx
 import stressonnx.download as download
-from stressonnx import (
-    SIMPLE_LANGS,
-    ModelDownloadError,
-    ModelLoadError,
-    StressonnxError,
-    stress,
-    warm_up,
-)
+from stressonnx import ModelDownloadError, ModelLoadError, StressonnxError, stress, warm_up
+from stressonnx.registry import SIMPLE_LANGS
 from stressonnx.backends.simple import OOV_RULES, SimpleStressor
 from stressonnx.registry import _OOV_RULES, HF_REPO_REVISION
 
@@ -75,17 +68,17 @@ def test_revision_is_pinned():
 def test_warm_up_shares_singleton_with_stress():
     warm_up("tt")
     key = ("tt", "simple")
-    assert key in stressonnx.DEFAULT_PIPELINE._singletons
-    backend = stressonnx.DEFAULT_PIPELINE._singletons[key]
+    assert key in stressonnx.pipeline.DEFAULT_PIPELINE._singletons
+    backend = stressonnx.pipeline.DEFAULT_PIPELINE._singletons[key]
     assert backend._loaded
     assert stress("Казан", "tt") == "Каза́н"
-    assert stressonnx.DEFAULT_PIPELINE._singletons[key] is backend
+    assert stressonnx.pipeline.DEFAULT_PIPELINE._singletons[key] is backend
 
 
 def test_default_and_explicit_model_share_one_instance():
     stress("Қазақстан", "kk")
     stress("Қазақстан", "kk", model="simple")
-    keys = [k for k in stressonnx.DEFAULT_PIPELINE._singletons if k[0] == "kk"]
+    keys = [k for k in stressonnx.pipeline.DEFAULT_PIPELINE._singletons if k[0] == "kk"]
     assert keys == [("kk", "simple")]
 
 
@@ -97,7 +90,7 @@ def test_failure_cooldown_prevents_immediate_retry(monkeypatch):
         raise OSError("simulated outage")
 
     monkeypatch.setattr(download, "hf_hub_download", _boom)
-    stressonnx.DEFAULT_PIPELINE._singletons.clear()
+    stressonnx.pipeline.DEFAULT_PIPELINE._singletons.clear()
     with pytest.raises(ModelDownloadError):
         stress("привет", "ru")
     first = len(calls)

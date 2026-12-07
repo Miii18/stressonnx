@@ -17,7 +17,9 @@ import unicodedata
 
 import pytest
 
-from stressonnx import DEFAULT_MODEL, MODEL_REGISTRY, UkAccentorStressor, make_stressor
+from stressonnx import DEFAULT_MODEL, MODEL_REGISTRY
+from stressonnx.backends import UkAccentorStressor
+from stressonnx.stressor import make_stressor
 from stressonnx.backends.uk_accentor import _split_at_punctuation, _split_long
 from stressonnx.pipeline import FALLBACK_PRIORITY, _PREFER_ORDERS, StressPipeline
 from stressonnx.registry import LANGUAGES, hf_dir

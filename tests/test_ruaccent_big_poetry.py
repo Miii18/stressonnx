@@ -17,7 +17,9 @@ import os
 import pytest
 
 import stressonnx
-from stressonnx import MODEL_REGISTRY, RuAccentStressor, make_stressor
+from stressonnx import MODEL_REGISTRY
+from stressonnx.backends import RuAccentStressor
+from stressonnx.stressor import make_stressor
 from stressonnx.backends import ruaccent
 
 CACHE_DIR = os.environ.get("STRESSONNX_TEST_CACHE_DIR")

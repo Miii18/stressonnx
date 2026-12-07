@@ -1,15 +1,8 @@
 """Tests for the model registry and model-selection API."""
 import pytest
-from stressonnx import (
-    MODEL_REGISTRY,
-    DEFAULT_MODEL,
-    make_stressor,
-    stress,
-    RUACCENT_LANGS,
-    SILERO_LANGS,
-    SIMPLE_LANGS,
-    ALL_LANGS,
-)
+from stressonnx import MODEL_REGISTRY, DEFAULT_MODEL, stress, ALL_LANGS
+from stressonnx.stressor import make_stressor
+from stressonnx.registry import RUACCENT_LANGS, SILERO_LANGS, SIMPLE_LANGS
 
 
 # ---------------------------------------------------------------------------
@@ -121,12 +114,10 @@ def test_make_stressor_default_ukr():
 # ---------------------------------------------------------------------------
 
 def test_default_model_for_lang():
-    from stressonnx import stress
     assert stress("Казан", "tt") == "Каза́н"
 
 
 def test_explicit_model_selection():
-    from stressonnx import stress
     assert stress("Привіт світ", "uk", model="silero") == "Приві́т сві́т"
     assert stress("красивый город", "ru", model="ruaccent") == "краси́вый го́род"
     assert stress("Прывітанне свет", "be", model="silero") == "Прывіта́нне све́т"
@@ -159,7 +150,7 @@ _LANG_SAMPLES = {
 
 @pytest.mark.parametrize("lang,text", list(_LANG_SAMPLES.items()))
 def test_all_simple_langs_via_stressor(lang, text):
-    from stressonnx import make_stressor
+    from stressonnx.stressor import make_stressor
     s = make_stressor(model="simple", lang=lang)
     result = s(text)
     assert isinstance(result, str)

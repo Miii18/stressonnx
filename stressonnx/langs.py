@@ -13,16 +13,53 @@ from importlib import resources
 from stressonnx.errors import UnsupportedLanguageError
 
 
+REQUIRED_KEYS = frozenset({"tag", "name", "script", "rule", "hf", "alpha", "vowels", "sources"})
+OPTIONAL_KEYS = frozenset({
+    "accuracy", "rule_accuracy", "vocabulary_drop", "self_stressed", "syllabic", "casing", "fold",
+})
+
+
+def read_languages(directory) -> dict:
+    """Read and check every ``*.json`` language file of *directory*, keyed by tag."""
+    langs = {}
+    for entry in sorted(directory.iterdir(), key=lambda e: e.name):
+        if not entry.name.endswith(".json"):
+            continue
+        spec = json.loads(entry.read_text(encoding="utf-8"))
+        where = f"language file {entry.name}"
+        missing = REQUIRED_KEYS - spec.keys()
+        if missing:
+            raise ValueError(f"{where}: missing key(s) {sorted(missing)}")
+        unknown = spec.keys() - REQUIRED_KEYS - OPTIONAL_KEYS
+        if unknown:
+            raise ValueError(
+                f"{where}: unknown key(s) {sorted(unknown)}; allowed: "
+                f"{sorted(REQUIRED_KEYS | OPTIONAL_KEYS)}"
+            )
+        if spec["tag"] != entry.name[:-len(".json")]:
+            raise ValueError(f"{where}: tag {spec['tag']!r} differs from the file name")
+        langs[spec["tag"]] = spec
+    return langs
+
+
+def check_accuracy_models(langs: dict, models) -> None:
+    """Raise :class:`ValueError` when an ``accuracy`` key is not a model id of *models*."""
+    for tag, spec in langs.items():
+        unknown = spec.get("accuracy", {}).keys() - models.keys()
+        if unknown:
+            raise ValueError(
+                f"language file {tag}.json: accuracy names unknown model(s) {sorted(unknown)}"
+            )
+
+
 @lru_cache(maxsize=1)
 def load_languages() -> dict:
     """All language definitions, keyed by tag."""
-    langs = {}
-    pkg = resources.files("stressonnx.languages")
-    for entry in pkg.iterdir():
-        if entry.name.endswith(".json"):
-            spec = json.loads(entry.read_text(encoding="utf-8"))
-            langs[spec["tag"]] = spec
-    return langs
+    return read_languages(resources.files("stressonnx.languages"))
+
+
+#: Every language tag.
+ALL_LANGS = frozenset(load_languages())
 
 
 #: ISO 15924 script subtag → the ``script`` value of a language file.
@@ -40,7 +77,12 @@ def _lookup(supported: frozenset) -> dict:
     return {tag.lower(): tag for tag in supported}
 
 
-def resolve_lang(lang: str, supported) -> str:
+def resolve_lang(lang: str) -> str:
+    """The canonical tag of a supported language that *lang* names (see :func:`resolve_in`)."""
+    return resolve_in(lang, ALL_LANGS)
+
+
+def resolve_in(lang: str, supported) -> str:
     """The canonical tag of *supported* (a mapping or an iterable) that *lang* names.
 
     Case and ``_``/``-`` do not matter.  First match wins:

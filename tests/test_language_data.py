@@ -147,3 +147,43 @@ def test_ru_yo_marks_the_stressed_syllable():
 def test_ru_vocabulary_holds_everyday_words():
     # RUAccent accents.json.gz: январ+я, +это, м+ама
     assert simple("января это мама", "ru") == "января́ э́то ма́ма"
+
+
+def _write_language(directory, name, **changes):
+    import json
+    from stressonnx.langs import load_languages
+
+    spec = dict(load_languages()["mk"])
+    spec.update(changes)
+    spec = {k: v for k, v in spec.items() if v is not None}
+    (directory / f"{name}.json").write_text(json.dumps(spec), encoding="utf-8")
+
+
+@pytest.mark.parametrize("changes, message", [
+    ({"vowelz": "аеиоу"}, "unknown key"),
+    ({"rule": None}, "missing key"),
+    ({"tag": "mkk"}, "differs from the file name"),
+])
+def test_bad_language_file_fails_at_load(tmp_path, changes, message):
+    from stressonnx.langs import read_languages
+
+    _write_language(tmp_path, "mk", **changes)
+    with pytest.raises(ValueError, match=message):
+        read_languages(tmp_path)
+
+
+def test_good_language_file_loads(tmp_path):
+    from stressonnx.langs import read_languages
+
+    _write_language(tmp_path, "mk")
+    assert list(read_languages(tmp_path)) == ["mk"]
+
+
+def test_accuracy_key_must_name_a_registry_model():
+    from stressonnx.langs import check_accuracy_models, load_languages
+    from stressonnx.registry import MODEL_REGISTRY
+
+    langs = {"ru": {**load_languages()["ru"], "accuracy": {"sileroo": 0.9}}}
+    with pytest.raises(ValueError, match="sileroo"):
+        check_accuracy_models(langs, MODEL_REGISTRY)
+    check_accuracy_models(load_languages(), MODEL_REGISTRY)

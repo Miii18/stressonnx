@@ -34,7 +34,8 @@ def test_silero_ru_in_registry():
 
 
 def test_silero_ru_make_stressor():
-    from stressonnx import make_stressor, SileroStressor
+    from stressonnx.stressor import make_stressor
+    from stressonnx.backends import SileroStressor
     s = make_stressor(model="silero", lang="ru")
     assert isinstance(s, SileroStressor)
     assert callable(s)
@@ -42,7 +43,7 @@ def test_silero_ru_make_stressor():
 
 @pytest.fixture(scope="module")
 def silero_ru(model_cache_dir):
-    from stressonnx import make_stressor
+    from stressonnx.stressor import make_stressor
     return make_stressor(model="silero", lang="ru", cache_dir=model_cache_dir)
 
 
@@ -66,7 +67,7 @@ def test_silero_ru_homograph_keeps_case(silero_ru):
 def test_silero_ru_bundle_with_homosolver_does_not_warn(caplog, model_cache_dir):
     import logging
 
-    from stressonnx import make_stressor
+    from stressonnx.stressor import make_stressor
 
     with caplog.at_level(logging.WARNING, logger="stressonnx"):
         out = make_stressor(model="silero", lang="ru", cache_dir=model_cache_dir)(
