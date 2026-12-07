@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a87](https://github.com/TigreGotico/stressonnx/tree/0.0.3a87) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a86...0.0.3a87)
+
+**Merged pull requests:**
+
+- fix: a size for every model, and no shim for the old Russian bundles [\#218](https://github.com/TigreGotico/stressonnx/pull/218) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a86](https://github.com/TigreGotico/stressonnx/tree/0.0.3a86) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a85...0.0.3a86)
@@ -372,10 +380,6 @@
 ## [0.0.3a39](https://github.com/TigreGotico/stressonnx/tree/0.0.3a39) (2026-11-07)
 
 [Full Changelog](https://github.com/TigreGotico/stressonnx/compare/0.0.3a38...0.0.3a39)
-
-**Merged pull requests:**
-
-- fix: kk ё and ъ in the alphabet, kjh Ӌ looked up as Ҷ [\#89](https://github.com/TigreGotico/stressonnx/pull/89) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.0.3a38](https://github.com/TigreGotico/stressonnx/tree/0.0.3a38) (2026-11-07)
 
