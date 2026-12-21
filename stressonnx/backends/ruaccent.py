@@ -558,9 +558,16 @@ class RuAccentStressor(MarkingModel):
         for i, word in enumerate(words):
             if STRESS_TOKEN in word:
                 continue
-            # The dictionary entry for the preposition can mark it when it
-            # is scored as a standalone input, though it has no stress.
-            if word.lower() == "о":
+            # The preposition о has no stress of its own (Русская грамматика
+            # 1980, §137; the usage notes of en.wiktionary «о»), so the
+            # dictionary entry о → +о must not mark it — except in the idiom
+            # бок о́ бок, where о carries the stress (ru.wiktionary
+            # «бок о бок»).
+            if word.lower() == "о" and not (
+                0 < i < len(words) - 1
+                and words[i - 1].lower() == "бок"
+                and words[i + 1].lower() == "бок"
+            ):
                 continue
             if (
                 word.lower() in _PO_SET_WORDS
